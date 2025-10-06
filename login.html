@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>淘宝 - 登录或注册</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF4400', // 淘宝橙色
+                        secondary: '#FFB800',
+                        neutral: '#F5F5F5',
+                        'neutral-dark': '#E0E0E0'
+                    },
+                    fontFamily: {
+                        sans: ['PingFang SC', 'Helvetica Neue', 'Arial', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .transition-height {
+                transition: max-height 0.3s ease-in-out;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+    <!-- 顶部导航 -->
+    <header class="bg-white shadow-sm">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-1">
+                <i class="fa fa-shopping-bag text-primary text-2xl"></i>
+                <span class="text-xl font-bold text-gray-800">淘宝网</span>
+            </div>
+            <div class="text-sm text-gray-500 hidden md:block">
+                已有账号？<a href="#" class="text-primary hover:underline transition-colors" id="switchToLogin">请登录</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="flex-grow flex items-center justify-center py-8 px-4">
+        <div class="w-full max-w-md bg-white rounded-xl shadow-lg overflow-hidden transform transition-all duration-300 hover:shadow-xl">
+            <!-- 标题切换 -->
+            <div class="flex border-b">
+                <button id="loginTab" class="flex-1 py-4 text-center font-medium text-primary border-b-2 border-primary">登录</button>
+                <button id="registerTab" class="flex-1 py-4 text-center font-medium text-gray-500 hover:text-primary transition-colors">注册</button>
+            </div>
+            
+            <!-- 登录表单 -->
+            <div id="loginForm" class="p-6">
+                <div class="mb-5">
+                    <label for="loginPhone" class="block text-sm font-medium text-gray-700 mb-1">手机号</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                            <i class="fa fa-phone"></i>
+                        </span>
+                        <input type="tel" id="loginPhone" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all" placeholder="请输入手机号">
+                    </div>
+                    <p class="mt-1 text-xs text-red-500 hidden" id="loginPhoneError">请输入正确的手机号</p>
+                    <p class="mt-1 text-xs text-red-500 hidden" id="loginUserNotFoundError">该手机号未注册</p>
+                </div>
+                
+                <div class="mb-5">
+                    <label for="loginPassword" class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                            <i class="fa fa-lock"></i>
+                        </span>
+                        <input type="password" id="loginPassword" class="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all" placeholder="请输入密码">
+                        <button type="button" class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 toggle-password" data-target="loginPassword">
+                            <i class="fa fa-eye-slash"></i>
+                        </button>
+                    </div>
+                    <p class="mt-1 text-xs text-red-500 hidden" id="loginPasswordError">密码长度不能少于6位</p>
+                    <p class="mt-1 text-xs text-red-500 hidden" id="loginPasswordIncorrectError">密码不正确</p>
+                </div>
+                
+                <div class="flex items-center justify-between mb-6">
+                    <label class="flex items-center">
+                        <input type="checkbox" class="w-4 h-4 text-primary focus:ring-primary border-gray-300 rounded">
+                        <span class="ml-2 text-sm text-gray-600">记住密码</span>
+                    </label>
+                    <a href="#" class="text-sm text-primary hover:underline">忘记密码？</a>
+                </div>
+                
+                <button id="loginBtn" class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-2.5 px-4 rounded-lg transition-all transform hover:scale-[1.02] active:scale-[0.98] shadow-md hover:shadow-lg">
+                    登录
+                </button>
+                
+                <div class="mt-6 text-center">
+                    <p class="text-sm text-gray-500">其他登录方式</p>
+                    <div class="flex justify-center space-x-6 mt-3">
+                        <a href="#" class="text-[#1677FF] hover:text-[#0E62D3] transition-colors">
+                            <i class="fa fa-qq text-xl"></i>
+                        </a>
+                        <a href="#" class="text-[#07C160] hover:text-[#06A852] transition-colors">
+                            <i class="fa fa-weixin text-xl"></i>
+                        </a>
+                        <a href="#" class="text-[#E41616] hover:text-[#C31414] transition-colors">
+                            <i class="fa fa-weibo text-xl"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 注册表单 -->
+            <div id="registerForm" class="p-6 hidden">
+                <div class="mb-5">
+                    <label for="registerPhone" class="block text-sm font-medium text-gray-700 mb-1">手机号</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                            <i class="fa fa-phone"></i>
+                        </span>
+                        <input type="tel" id="registerPhone" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all" placeholder="请输入手机号">
+                    </div>
+                    <p class="mt-1 text-xs text-red-500 hidden" id="registerPhoneError">请输入正确的手机号</p>
+                    <p class="mt-1 text-xs text-red-500 hidden" id="registerPhoneExistsError">该手机号已注册</p>
+                </div>
+                
+                <div class="mb-5">
+                    <label for="registerCode" class="block text-sm font-medium text-gray-700 mb-1">验证码</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                            <i class="fa fa-shield"></i>
+                        </span>
+                        <input type="text" id="registerCode" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all" placeholder="请输入验证码">
+                        <button id="getCodeBtn" class="absolute inset-y-0 right-0 flex items-center pr-3 text-primary text-sm font-medium">
+                            获取验证码
+                        </button>
+                    </div>
+                    <p class="mt-1 text-xs text-red-500 hidden" id="registerCodeError">请输入6位验证码</p>
+                </div>
+                
+                <div class="mb-5">
+                    <label for="registerPassword" class="block text-sm font-medium text-gray-700 mb-1">设置密码</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                            <i class="fa fa-lock"></i>
+                        </span>
+                        <input type="password" id="registerPassword" class="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all" placeholder="请设置密码">
+                        <button type="button" class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 toggle-password" data-target="registerPassword">
+                            <i class="fa fa-eye-slash"></i>
+                        </button>
+                    </div>
+                    <p class="mt-1 text-xs text-red-500 hidden" id="registerPasswordError">密码长度不能少于6位</p>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="flex items-start">
+                        <input type="checkbox" class="w-4 h-4 mt-1 text-primary focus:ring-primary border-gray-300 rounded">
+                        <span class="ml-2 text-sm text-gray-600">
+                            我已阅读并同意<a href="#" class="text-primary hover:underline">《用户协议》</a>和<a href="#" class="text-primary hover:underline">《隐私政策》</a>
+                        </span>
+                    </label>
+                    <p class="mt-1 text-xs text-red-500 hidden" id="agreementError">请同意用户协议和隐私政策</p>
+                </div>
+                
+                <button id="registerBtn" class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-2.5 px-4 rounded-lg transition-all transform hover:scale-[1.02] active:scale-[0.98] shadow-md hover:shadow-lg">
+                    注册
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t mt-8">
+        <div class="container mx-auto px-4 py-6">
+            <div class="text-center text-sm text-gray-500">
+                <p>© 2023 淘宝网 版权所有</p>
+                <p class="mt-1">营业执照 | 增值电信业务经营许可证 | 互联网药品信息服务资格证书</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 用户数据存储相关函数
+        const UserStorage = {
+            // 统一使用对象映射结构：tbUsers { [userId]: { phone, password, name, avatar, ... } }
+            ensureStructure() {
+                if (!localStorage.getItem('tbUsers')) {
+                    localStorage.setItem('tbUsers', JSON.stringify({}));
+                }
+            },
+            getAllUsersMap() {
+                this.ensureStructure();
+                try { return JSON.parse(localStorage.getItem('tbUsers') || '{}'); } catch (_) { return {}; }
+            },
+            saveAllUsersMap(map) {
+                localStorage.setItem('tbUsers', JSON.stringify(map));
+            },
+            // 兼容旧数据（tb_users为数组），仅在首次访问时做一次迁移
+            migrateLegacy() {
+                try {
+                    const legacy = JSON.parse(localStorage.getItem('tb_users') || 'null');
+                    if (Array.isArray(legacy) && legacy.length) {
+                        const map = this.getAllUsersMap();
+                        legacy.forEach(u => {
+                            const id = String(u.phone || '').trim();
+                            if (!id) return;
+                            if (!map[id]) {
+                                map[id] = {
+                                    phone: id,
+                                    password: u.password || '',
+                                    name: u.name || `用户${id.slice(-4)}`,
+                                    avatar: u.avatar || 'https://picsum.photos/seed/user/100/100',
+                                    registerTime: u.registerTime || Date.now()
+                                };
+                            }
+                        });
+                        this.saveAllUsersMap(map);
+                        // 不删除旧键，保留以免其他页面依赖
+                    }
+                } catch (_) {}
+            },
+            findUserByPhone(phone) {
+                const id = String(phone || '').trim();
+                const map = this.getAllUsersMap();
+                return map[id] || null;
+            },
+            addUser(user) {
+                const id = String(user.phone || '').trim();
+                if (!id) return false;
+                const map = this.getAllUsersMap();
+                if (map[id]) return false;
+                map[id] = {
+                    phone: id,
+                    password: user.password || '',
+                    name: user.name || `用户${id.slice(-4)}`,
+                    avatar: user.avatar || 'https://picsum.photos/seed/user/100/100',
+                    registerTime: user.registerTime || Date.now()
+                };
+                this.saveAllUsersMap(map);
+                return true;
+            },
+            ensureUserExists(id) {
+                const map = this.getAllUsersMap();
+                if (!map[id]) {
+                    map[id] = {
+                        phone: id,
+                        password: '',
+                        name: `用户${id.slice(-4)}`,
+                        avatar: 'https://picsum.photos/seed/user/100/100',
+                        registerTime: Date.now()
+                    };
+                    this.saveAllUsersMap(map);
+                }
+            }
+        };
+        
+        // 切换登录/注册表单
+        const loginTab = document.getElementById('loginTab');
+        const registerTab = document.getElementById('registerTab');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const switchToLogin = document.getElementById('switchToLogin');
+        
+        loginTab.addEventListener('click', () => {
+            loginTab.classList.add('text-primary', 'border-b-2', 'border-primary');
+            loginTab.classList.remove('text-gray-500');
+            registerTab.classList.remove('text-primary', 'border-b-2', 'border-primary');
+            registerTab.classList.add('text-gray-500');
+            loginForm.classList.remove('hidden');
+            registerForm.classList.add('hidden');
+        });
+        
+        registerTab.addEventListener('click', () => {
+            registerTab.classList.add('text-primary', 'border-b-2', 'border-primary');
+            registerTab.classList.remove('text-gray-500');
+            loginTab.classList.remove('text-primary', 'border-b-2', 'border-primary');
+            loginTab.classList.add('text-gray-500');
+            registerForm.classList.remove('hidden');
+            loginForm.classList.add('hidden');
+        });
+        
+        if (switchToLogin) {
+            switchToLogin.addEventListener('click', (e) => {
+                e.preventDefault();
+                loginTab.click();
+            });
+        }
+        
+        // 密码显示/隐藏切换
+        document.querySelectorAll('.toggle-password').forEach(button => {
+            button.addEventListener('click', () => {
+                const targetId = button.getAttribute('data-target');
+                const passwordInput = document.getElementById(targetId);
+                const icon = button.querySelector('i');
+                
+                if (passwordInput.type === 'password') {
+                    passwordInput.type = 'text';
+                    icon.classList.remove('fa-eye-slash');
+                    icon.classList.add('fa-eye');
+                } else {
+                    passwordInput.type = 'password';
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                }
+            });
+        });
+        
+        // 获取验证码倒计时
+        const getCodeBtn = document.getElementById('getCodeBtn');
+        if (getCodeBtn) {
+            getCodeBtn.addEventListener('click', () => {
+                const phoneInput = document.getElementById('registerPhone');
+                const phoneError = document.getElementById('registerPhoneError');
+                const phoneExistsError = document.getElementById('registerPhoneExistsError');
+                const phone = phoneInput.value.trim();
+                
+                // 隐藏所有错误提示
+                phoneError.classList.add('hidden');
+                phoneExistsError.classList.add('hidden');
+                phoneInput.classList.remove('border-red-500');
+                
+                // 简单验证手机号
+                if (!/^1[3-9]\d{9}$/.test(phone)) {
+                    phoneError.textContent = '请输入正确的手机号';
+                    phoneError.classList.remove('hidden');
+                    phoneInput.classList.add('border-red-500');
+                    return;
+                }
+                
+                // 检查手机号是否已注册
+                if (UserStorage.findUserByPhone(phone)) {
+                    phoneExistsError.textContent = '该手机号已注册';
+                    phoneExistsError.classList.remove('hidden');
+                    phoneInput.classList.add('border-red-500');
+                    return;
+                }
+                
+                // 倒计时逻辑
+                let countDown = 60;
+                getCodeBtn.disabled = true;
+                getCodeBtn.classList.add('opacity-70', 'cursor-not-allowed');
+                
+                const timer = setInterval(() => {
+                    if (countDown <= 0) {
+                        clearInterval(timer);
+                        getCodeBtn.textContent = '获取验证码';
+                        getCodeBtn.disabled = false;
+                        getCodeBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+                    } else {
+                        getCodeBtn.textContent = `重新发送(${countDown}s)`;
+                        countDown--;
+                    }
+                }, 1000);
+                
+                // 模拟发送验证码
+                console.log(`向手机号 ${phone} 发送验证码`);
+                alert('验证码已发送，请注意查收');
+            });
+        }
+        
+        // 初始化结构与迁移
+        UserStorage.migrateLegacy();
+
+        // 登录表单验证与提交
+        const loginBtn = document.getElementById('loginBtn');
+        if (loginBtn) {
+            loginBtn.addEventListener('click', () => {
+                const phoneInput = document.getElementById('loginPhone');
+                const passwordInput = document.getElementById('loginPassword');
+                const phoneError = document.getElementById('loginPhoneError');
+                const loginUserNotFoundError = document.getElementById('loginUserNotFoundError');
+                const passwordError = document.getElementById('loginPasswordError');
+                const loginPasswordIncorrectError = document.getElementById('loginPasswordIncorrectError');
+                
+                // 隐藏所有错误提示
+                phoneError.classList.add('hidden');
+                loginUserNotFoundError.classList.add('hidden');
+                passwordError.classList.add('hidden');
+                loginPasswordIncorrectError.classList.add('hidden');
+                phoneInput.classList.remove('border-red-500');
+                passwordInput.classList.remove('border-red-500');
+                
+                let isValid = true;
+                const phone = phoneInput.value.trim();
+                const password = passwordInput.value.trim();
+                
+                // 验证手机号
+                if (!/^1[3-9]\d{9}$/.test(phone)) {
+                    phoneError.textContent = '请输入正确的手机号';
+                    phoneError.classList.remove('hidden');
+                    phoneInput.classList.add('border-red-500');
+                    isValid = false;
+                } else {
+                    // 检查用户是否存在
+                    const user = UserStorage.findUserByPhone(phone);
+                    if (!user) {
+                        loginUserNotFoundError.classList.remove('hidden');
+                        phoneInput.classList.add('border-red-500');
+                        isValid = false;
+                    }
+                }
+                
+                // 验证密码
+                if (password.length < 6) {
+                    passwordError.textContent = '密码长度不能少于6位';
+                    passwordError.classList.remove('hidden');
+                    passwordInput.classList.add('border-red-500');
+                    isValid = false;
+                } else if (isValid) {
+                    // 检查密码是否正确
+                    const user = UserStorage.findUserByPhone(phone);
+                    if (user && user.password !== password) {
+                        loginPasswordIncorrectError.classList.remove('hidden');
+                        passwordInput.classList.add('border-red-500');
+                        isValid = false;
+                    }
+                }
+                
+                // 验证通过，跳转到淘宝首页
+                if (isValid) {
+                    // 模拟登录过程
+                    loginBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i>登录中...';
+                    loginBtn.disabled = true;
+                    
+                    // 保存登录状态（统一为 currentUserId）
+                    try { localStorage.setItem('currentUserId', phone); } catch(_) {}
+                    // 确保用户在 tbUsers 中存在
+                    UserStorage.ensureUserExists(phone);
+                    
+                    setTimeout(() => {
+                        // 登录成功，跳转到淘宝页面
+                        alert('登录成功！');
+                        window.location.href = 'taobao.html';
+                    }, 1500);
+                }
+            });
+        }
+        
+        // 注册表单验证与提交
+        const registerBtn = document.getElementById('registerBtn');
+        if (registerBtn) {
+            registerBtn.addEventListener('click', () => {
+                const phoneInput = document.getElementById('registerPhone');
+                const codeInput = document.getElementById('registerCode');
+                const passwordInput = document.getElementById('registerPassword');
+                const agreementCheckbox = document.querySelector('#registerForm input[type="checkbox"]');
+                
+                const phoneError = document.getElementById('registerPhoneError');
+                const phoneExistsError = document.getElementById('registerPhoneExistsError');
+                const codeError = document.getElementById('registerCodeError');
+                const passwordError = document.getElementById('registerPasswordError');
+                const agreementError = document.getElementById('agreementError');
+                
+                // 隐藏所有错误提示
+                phoneError.classList.add('hidden');
+                phoneExistsError.classList.add('hidden');
+                codeError.classList.add('hidden');
+                passwordError.classList.add('hidden');
+                agreementError.classList.add('hidden');
+                phoneInput.classList.remove('border-red-500');
+                codeInput.classList.remove('border-red-500');
+                passwordInput.classList.remove('border-red-500');
+                
+                let isValid = true;
+                const phone = phoneInput.value.trim();
+                const code = codeInput.value.trim();
+                const password = passwordInput.value.trim();
+                
+                // 验证手机号
+                if (!/^1[3-9]\d{9}$/.test(phone)) {
+                    phoneError.textContent = '请输入正确的手机号';
+                    phoneError.classList.remove('hidden');
+                    phoneInput.classList.add('border-red-500');
+                    isValid = false;
+                } else {
+                    // 检查手机号是否已注册
+                    if (UserStorage.findUserByPhone(phone)) {
+                        phoneExistsError.textContent = '该手机号已注册';
+                        phoneExistsError.classList.remove('hidden');
+                        phoneInput.classList.add('border-red-500');
+                        isValid = false;
+                    }
+                }
+                
+                // 验证验证码
+                if (code.length !== 6 || !/^\d{6}$/.test(code)) {
+                    codeError.textContent = '请输入6位验证码';
+                    codeError.classList.remove('hidden');
+                    codeInput.classList.add('border-red-500');
+                    isValid = false;
+                }
+                
+                // 验证密码
+                if (password.length < 6) {
+                    passwordError.textContent = '密码长度不能少于6位';
+                    passwordError.classList.remove('hidden');
+                    passwordInput.classList.add('border-red-500');
+                    isValid = false;
+                }
+                
+                // 验证协议
+                if (!agreementCheckbox.checked) {
+                    agreementError.textContent = '请同意用户协议和隐私政策';
+                    agreementError.classList.remove('hidden');
+                    isValid = false;
+                }
+                
+                // 验证通过，注册成功后切换到登录
+                if (isValid) {
+                    // 模拟注册过程
+                    registerBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i>注册中...';
+                    registerBtn.disabled = true;
+                    
+                    // 保存用户数据到localStorage（tbUsers映射）
+                    UserStorage.addUser({
+                        phone: phone,
+                        password: password,
+                        registerTime: new Date().getTime()
+                    });
+                    
+                    setTimeout(() => {
+                        alert('注册成功，请登录');
+                        loginTab.click();
+                        // 填充手机号到登录表单
+                        document.getElementById('loginPhone').value = phone;
+                        // 重置注册表单和按钮
+                        registerForm.reset();
+                        registerBtn.textContent = '注册';
+                        registerBtn.disabled = false;
+                    }, 1500);
+                }
+            });
+        }
+        
+        // 输入框获取焦点时清除错误状态
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('focus', () => {
+                // 隐藏相关的错误提示
+                const parent = input.parentElement;
+                const siblings = parent.parentElement.children;
+                
+                for (let sibling of siblings) {
+                    if (sibling.classList.contains('text-red-500')) {
+                        sibling.classList.add('hidden');
+                    }
+                }
+                
+                input.classList.remove('border-red-500');
+            });
+        });
+    </script>
+</body>
+</html>

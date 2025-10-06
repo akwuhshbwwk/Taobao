@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的淘宝</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 引入高德地图API -->
+    <script>
+        window._AMapSecurityConfig = { securityJsCode: '安全密钥' };
+    </script>
+    <script type="text/javascript" src="https://webapi.amap.com/maps?v=2.0&key=Key&plugin=AMap.Geolocation,AMap.Geocoder&t=20251005"></script>
+    
+    <!-- 配置Tailwind自定义颜色 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF4400', // 淘宝橙色
+                        secondary: '#FFB800',
+                        'tb-yellow': '#FFD733',
+                        'tb-blue': '#1677FF',
+                        'tb-green': '#00A862',
+                        'tb-gray': '#F5F5F5',
+                        'tb-dark': '#333333'
+                    },
+                    fontFamily: {
+                        sans: ['PingFang SC', 'Helvetica Neue', 'Arial', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+        }
+        
+        /* 加载动画 */
+        .spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #FF4400;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* 地图预览样式 */
+        .map-preview {
+            height: 150px;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        /* 头像上传预览 */
+        .avatar-preview {
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .avatar-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .avatar-preview:hover .avatar-overlay {
+            opacity: 1;
+        }
+        
+        /* 模态框样式 */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+        
+        .modal-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            transform: translateY(-20px);
+            transition: transform 0.3s;
+        }
+        
+        .modal-backdrop.active .modal-content {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+    <!-- 顶部快捷导航 -->
+    <div class="bg-white border-b border-gray-200 text-sm">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center h-10">
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-600 hover:text-primary transition-colors">
+                        <i class="fa fa-map-marker mr-1"></i> 全国
+                    </a>
+                    <a href="taobao.html" class="text-gray-600 hover:text-primary transition-colors">淘宝首页</a>
+                </div>
+                <div class="flex space-x-6">
+                    <span id="loginStatus" class="text-gray-600 hidden">
+                        <span id="currentUserName">游客</span>
+                    </span>
+                    <a href="login.html" id="loginLink" class="text-gray-600 hover:text-primary transition-colors">请登录</a>
+                    <a href="login.html#register" id="registerLink" class="text-gray-600 hover:text-primary transition-colors">免费注册</a>
+                    <button id="logoutBtn" class="text-gray-600 hover:text-primary transition-colors hidden">退出登录</button>
+                    <a href="#" class="text-gray-600 hover:text-primary transition-colors">我的淘宝</a>
+                    <a href="#" class="text-gray-600 hover:text-primary transition-colors">购物车</a>
+                    <a href="#favorites" class="text-gray-600 hover:text-primary transition-colors hidden sm:inline-block">收藏夹</a>
+                    <a href="comment.html" class="text-gray-600 hover:text-primary transition-colors hidden sm:inline-block">客服中心</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 搜索区域 -->
+    <div class="bg-gradient-to-b from-white to-tb-gray py-4">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col items-center">
+                <!-- 淘宝Logo -->
+                <div class="mb-3">
+                    <a href="taobao.html" class="text-primary text-4xl font-bold flex items-center">
+                        <i class="fa fa-shopping-bag mr-2"></i>
+                        <span>淘宝网</span>
+                    </a>
+                </div>
+                
+                <!-- 搜索框 -->
+                <div class="w-full max-w-3xl relative">
+                    <div class="flex">
+                        <input type="text" placeholder="夏季新品 时尚穿搭 数码家电" 
+                            class="flex-1 h-12 px-4 rounded-l-lg border-2 border-primary focus:outline-none">
+                        <button class="bg-primary hover:bg-primary/90 text-white px-6 rounded-r-lg font-medium transition-colors">
+                            <i class="fa fa-search mr-1"></i> 搜索
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 主内容区 -->
+    <main class="flex-grow container mx-auto px-4 py-6">
+        <!-- 用户信息区域 -->
+        <div class="bg-gradient-to-r from-primary to-orange-500 rounded-2xl p-6 text-white mb-6">
+            <div class="flex items-center">
+                <div id="userAvatarContainer" class="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center overflow-hidden mr-4 avatar-preview">
+                    <img id="userAvatar" src="R.png" alt="用户头像" class="w-full h-full object-cover">
+                    <div class="avatar-overlay">
+                        <i class="fa fa-camera text-white"></i>
+                    </div>
+                    <input type="file" id="avatarUpload" accept="image/*" class="hidden">
+                </div>
+                <div>
+                    <h2 id="userName" class="text-xl font-bold">游客用户</h2>
+                    <p id="loginPrompt" class="text-white/80 text-sm mt-1">点击登录，享受更多权益</p>
+                    <div id="userActions" class="hidden mt-2">
+                        <button id="editNameBtn" class="bg-white text-primary px-4 py-1 rounded-full text-sm font-medium hover:bg-gray-100 transition-colors mr-2">
+                            编辑名称
+                        </button>
+                    </div>
+                    <a href="login.html" id="loginButton" class="inline-block mt-2 bg-white text-primary px-4 py-1 rounded-full text-sm font-medium hover:bg-gray-100 transition-colors">
+                        登录 / 注册
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 功能入口区 -->
+        <div class="grid grid-cols-4 gap-4 mb-6">
+            <a href="#browsing-history" class="flex flex-col items-center p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-2">
+                    <i class="fa fa-history text-xl"></i>
+                </div>
+                <span class="text-sm">浏览记录</span>
+            </a>
+            
+            <a href="#shopping-cart" class="flex flex-col items-center p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                <div class="w-12 h-12 rounded-full bg-tb-blue/10 flex items-center justify-center text-tb-blue mb-2">
+                    <i class="fa fa-shopping-cart text-xl"></i>
+                </div>
+                <span class="text-sm">购物车</span>
+            </a>
+            
+            <a href="#order-history" class="flex flex-col items-center p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                <div class="w-12 h-12 rounded-full bg-tb-green/10 flex items-center justify-center text-tb-green mb-2">
+                    <i class="fa fa-list-alt text-xl"></i>
+                </div>
+                <span class="text-sm">收货记录</span>
+            </a>
+            
+            <a href="#favorites" class="flex flex-col items-center p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                <div class="w-12 h-12 rounded-full bg-pink-100 flex items-center justify-center text-pink-500 mb-2">
+                    <i class="fa fa-heart text-xl"></i>
+                </div>
+                <span class="text-sm">收藏夹</span>
+            </a>
+
+            <a href="#location" class="flex flex-col items-center p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                <div class="w-12 h-12 rounded-full bg-tb-yellow/10 flex items-center justify-center text-tb-yellow mb-2">
+                    <i class="fa fa-map-marker text-xl"></i>
+                </div>
+                <span class="text-sm">我的地址</span>
+            </a>
+        </div>
+        
+        <!-- 收藏夹（动态渲染） -->
+        <div id="favorites" class="bg-white rounded-xl shadow-sm p-5 mb-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fa fa-heart text-pink-500 mr-2"></i> 收藏夹
+            </h3>
+            <div id="favoriteItems" class="grid grid-cols-4 gap-4"></div>
+            <div class="text-center mt-4 hidden" id="favoritesEmpty">
+                <span class="text-gray-500 text-sm">暂无收藏内容</span>
+            </div>
+        </div>
+        
+        <!-- 浏览记录（动态渲染） -->
+        <div id="browsing-history" class="bg-white rounded-xl shadow-sm p-5 mb-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fa fa-history text-primary mr-2"></i> 浏览记录
+            </h3>
+            
+            <div id="historyItems" class="grid grid-cols-4 gap-4"></div>
+            
+            <div class="text-center mt-4">
+                <a href="#" class="text-primary hover:underline text-sm">查看更多</a>
+            </div>
+        </div>
+        
+        <!-- 购物车（动态渲染） -->
+        <div id="shopping-cart" class="bg-white rounded-xl shadow-sm p-5 mb-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fa fa-shopping-cart text-tb-blue mr-2"></i> 购物车
+            </h3>
+            
+            <div id="cartItems" class="space-y-4"></div>
+            
+            <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-100">
+                <p class="text-gray-600">共 <span id="cartTotalCount">0</span> 件商品</p>
+                <div class="flex items-center">
+                    <span class="text-gray-800 mr-4">合计: <span id="cartTotalPrice" class="text-primary font-bold text-lg">¥0.00</span></span>
+                    <button id="checkoutBtn" class="bg-primary hover:bg-primary/90 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                        结算
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 收货记录 -->
+        <div id="order-history" class="bg-white rounded-xl shadow-sm p-5 mb-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fa fa-list-alt text-tb-green mr-2"></i> 收货记录
+            </h3>
+            <div id="orderItems" class="space-y-4"></div>
+            <div class="text-center mt-4">
+                <a href="#" class="text-primary hover:underline text-sm">查看全部订单</a>
+            </div>
+        </div>
+        
+        <!-- 地址定位 -->
+        <div id="location" class="bg-white rounded-xl shadow-sm p-5 mb-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fa fa-map-marker text-tb-yellow mr-2"></i> 我的地址
+            </h3>
+            
+            <div class="mb-4 flex flex-wrap gap-2">
+                <button id="getLocation" class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center">
+                    <i class="fa fa-location-arrow mr-2"></i> 获取当前位置
+                </button>
+                <button id="retryLocation" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium transition-colors flex items-center hidden">
+                    <i class="fa fa-refresh mr-2"></i> 重新定位
+                </button>
+            </div>
+            
+            <div id="locationResult" class="p-4 border border-gray-200 rounded-lg bg-gray-50 hidden">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="font-medium text-gray-800">当前定位</h4>
+                    <div id="loadingSpinner" class="spinner hidden"></div>
+                </div>
+                <div id="addressInfo" class="text-gray-600 text-sm"></div>
+                
+                <div class="mt-3 flex space-x-2">
+                    <button id="setDefaultFromLocation" class="text-primary border border-primary px-3 py-1 rounded text-sm hover:bg-primary/5 transition-colors">
+                        设为默认收货地址
+                    </button>
+                </div>
+                
+                <!-- 地图预览 -->
+                <div id="mapPreview" class="map-preview hidden"></div>
+            </div>
+            
+            <div class="mt-6">
+                <h4 class="font-medium text-gray-800 mb-3">我的收货地址</h4>
+                <div id="addressList" class="space-y-3"></div>
+                <div id="addAddressCard" class="border border-dashed border-gray-300 rounded-lg p-4 text-center text-gray-500 hover:border-primary hover:text-primary transition-colors cursor-pointer">
+                    <i class="fa fa-plus text-xl mb-2"></i>
+                    <p>添加新地址</p>
+                </div>
+            </div>
+            
+            <!-- 高德地图容器 -->
+            <div id="map-container" style="display: none; width: 1px; height: 1px;"></div>
+        </div>
+    </main>
+    
+    <!-- 底部导航 -->
+    <footer class="bg-white border-t border-gray-200 py-6">
+        <div class="container mx-auto px-4">
+            <div class="text-center text-gray-500 text-sm">
+                <p class="mb-2">© 2023 淘宝网 版权所有</p>
+                <p>增值电信业务经营许可证：浙B2-20080224-1 浙公网安备33010002000001号</p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- 修改名称模态框 -->
+    <div id="editNameModal" class="modal-backdrop">
+        <div class="modal-content p-6">
+            <h3 class="text-lg font-bold mb-4">修改用户名</h3>
+            <div class="mb-4">
+                <input type="text" id="newUserName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+            <div class="flex justify-end space-x-3">
+                <button id="cancelEditName" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors">取消</button>
+                <button id="confirmEditName" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">确认</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 地址编辑模态框 -->
+    <div id="addressModal" class="modal-backdrop">
+        <div class="modal-content p-6">
+            <h3 class="text-lg font-bold mb-4" id="addressModalTitle">新增地址</h3>
+            <div class="grid grid-cols-1 gap-3">
+                <input type="hidden" id="addressId">
+                <input type="text" id="addressName" placeholder="收货人姓名" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                <input type="tel" id="addressPhone" placeholder="手机号" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                <input type="text" id="addressRegion" placeholder="省市区（可选）" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                <input type="text" id="addressDetail" placeholder="详细地址" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                <label class="inline-flex items-center mt-1 text-sm text-gray-700">
+                    <input type="checkbox" id="addressDefault" class="mr-2"> 设为默认地址
+                </label>
+            </div>
+            <div class="flex justify-end space-x-3 mt-4">
+                <button id="cancelAddress" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors">取消</button>
+                <button id="saveAddress" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 用户系统相关功能
+        const UserSystem = {
+            // 初始化用户系统
+            init() {
+                this.initUserDataStructure();
+                this.checkLoginStatus();
+                this.setupEventListeners();
+            },
+            
+            // 初始化用户数据结构
+            initUserDataStructure() {
+                if (!localStorage.getItem('tbUsers')) {
+                    localStorage.setItem('tbUsers', JSON.stringify({}));
+                }
+                if (!localStorage.getItem('currentUserId')) {
+                    localStorage.setItem('currentUserId', '');
+                }
+            },
+            
+            // 获取当前登录用户ID
+            getCurrentUserId() {
+                return localStorage.getItem('currentUserId') || '';
+            },
+            
+            // 检查登录状态
+            checkLoginStatus() {
+                const userId = this.getCurrentUserId();
+                if (userId) {
+                    this.loadUserInfo(userId);
+                    this.updateUIForLoggedInUser();
+                    this.loadUserSpecificData();
+                } else {
+                    this.updateUIForGuestUser();
+                    this.loadGuestData();
+                }
+            },
+            
+            // 加载用户信息
+            loadUserInfo(userId) {
+                const users = JSON.parse(localStorage.getItem('tbUsers') || '{}');
+                const user = users[userId] || { name: '未知用户', avatar: 'R.png' };
+                
+                document.getElementById('userName').textContent = user.name;
+                document.getElementById('userAvatar').src = user.avatar;
+                document.getElementById('currentUserName').textContent = user.name;
+            },
+            
+            // 更新登录状态UI
+            updateUIForLoggedInUser() {
+                document.getElementById('loginStatus').classList.remove('hidden');
+                document.getElementById('loginLink').classList.add('hidden');
+                document.getElementById('registerLink').classList.add('hidden');
+                document.getElementById('logoutBtn').classList.remove('hidden');
+                document.getElementById('loginButton').classList.add('hidden');
+                document.getElementById('loginPrompt').classList.add('hidden');
+                document.getElementById('userActions').classList.remove('hidden');
+                document.getElementById('userAvatarContainer').classList.remove('hidden');
+            },
+            
+            // 更新游客状态UI
+            updateUIForGuestUser() {
+                document.getElementById('loginStatus').classList.add('hidden');
+                document.getElementById('loginLink').classList.remove('hidden');
+                document.getElementById('registerLink').classList.remove('hidden');
+                document.getElementById('logoutBtn').classList.add('hidden');
+                document.getElementById('loginButton').classList.remove('hidden');
+                document.getElementById('loginPrompt').classList.remove('hidden');
+                document.getElementById('userActions').classList.add('hidden');
+                document.getElementById('userAvatarContainer').classList.add('hidden');
+                
+                document.getElementById('userName').textContent = '游客用户';
+                document.getElementById('userAvatar').src = 'R.png';
+            },
+            
+            // 加载用户特定数据
+            loadUserSpecificData() {
+                const userId = this.getCurrentUserId();
+                if (!userId) return;
+                
+                renderShoppingCart();
+                renderBrowseHistory();
+                renderFavorites();
+                renderOrders();
+            },
+            
+            // 加载游客数据
+            loadGuestData() {
+                renderShoppingCart();
+                renderBrowseHistory();
+                renderFavorites();
+                renderOrders();
+            },
+            
+            // 修改用户名
+            updateUserName(newName) {
+                if (!newName.trim()) return false;
+                
+                const userId = this.getCurrentUserId();
+                if (!userId) return false;
+                
+                const users = JSON.parse(localStorage.getItem('tbUsers') || '{}');
+                if (users[userId]) {
+                    users[userId].name = newName.trim();
+                    localStorage.setItem('tbUsers', JSON.stringify(users));
+                    this.loadUserInfo(userId);
+                    return true;
+                }
+                return false;
+            },
+            
+            // 更新用户头像
+            updateUserAvatar(avatarUrl) {
+                const userId = this.getCurrentUserId();
+                if (!userId) return false;
+                
+                const users = JSON.parse(localStorage.getItem('tbUsers') || '{}');
+                if (users[userId]) {
+                    users[userId].avatar = avatarUrl;
+                    localStorage.setItem('tbUsers', JSON.stringify(users));
+                    this.loadUserInfo(userId);
+                    return true;
+                }
+                return false;
+            },
+            
+            // 退出登录
+            logout() {
+                localStorage.setItem('currentUserId', '');
+                this.checkLoginStatus();
+            },
+            
+            // 设置事件监听器
+            setupEventListeners() {
+                // 退出登录
+                document.getElementById('logoutBtn').addEventListener('click', () => {
+                    if (confirm('确定要退出登录吗？')) {
+                        this.logout();
+                    }
+                });
+                
+                // 编辑用户名
+                document.getElementById('editNameBtn').addEventListener('click', () => {
+                    document.getElementById('newUserName').value = document.getElementById('userName').textContent;
+                    document.getElementById('editNameModal').classList.add('active');
+                });
+                
+                // 取消编辑用户名
+                document.getElementById('cancelEditName').addEventListener('click', () => {
+                    document.getElementById('editNameModal').classList.remove('active');
+                });
+                
+                // 确认编辑用户名
+                document.getElementById('confirmEditName').addEventListener('click', () => {
+                    const newName = document.getElementById('newUserName').value;
+                    if (this.updateUserName(newName)) {
+                        document.getElementById('editNameModal').classList.remove('active');
+                    } else {
+                        alert('用户名不能为空');
+                    }
+                });
+                
+                // 关闭模态框点击背景
+                document.getElementById('editNameModal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('editNameModal')) {
+                        document.getElementById('editNameModal').classList.remove('active');
+                    }
+                });
+                
+                // 头像上传
+                document.getElementById('userAvatarContainer').addEventListener('click', () => {
+                    document.getElementById('avatarUpload').click();
+                });
+                
+                document.getElementById('avatarUpload').addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                            this.updateUserAvatar(event.target.result);
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+        };
+        
+        // 数据访问工具 - 按用户隔离数据
+        const DataAccess = {
+            // 获取当前用户的数据键名
+            getUserKey(baseKey) {
+                const userId = UserSystem.getCurrentUserId();
+                return userId ? `${userId}_${baseKey}` : `guest_${baseKey}`;
+            },
+            
+            // 保存数据
+            saveData(key, data) {
+                try {
+                    localStorage.setItem(this.getUserKey(key), JSON.stringify(data));
+                    return true;
+                } catch (e) {
+                    console.error('保存数据失败:', e);
+                    return false;
+                }
+            },
+            
+            // 获取数据
+            getData(key, defaultValue = []) {
+                try {
+                    const data = localStorage.getItem(this.getUserKey(key));
+                    return data ? JSON.parse(data) : defaultValue;
+                } catch (e) {
+                    console.error('获取数据失败:', e);
+                    return defaultValue;
+                }
+            }
+        };
+        
+        // 地址簿（按用户隔离）
+        const AddressBook = {
+            list() { return DataAccess.getData('addresses', []); },
+            save(list) { return DataAccess.saveData('addresses', list); },
+            add(addr) {
+                const list = this.list();
+                const id = 'ADDR' + Date.now();
+                const newAddr = { id, name: addr.name||'收货人', phone: addr.phone||'', region: addr.region||'', detail: addr.detail||'', isDefault: !!addr.isDefault };
+                if (newAddr.isDefault) {
+                    list.forEach(a=> a.isDefault=false);
+                }
+                list.unshift(newAddr);
+                this.save(list);
+                return id;
+            },
+            update(id, patch) {
+                const list = this.list();
+                const idx = list.findIndex(a=>a.id===id);
+                if (idx<0) return false;
+                if (patch.isDefault) list.forEach(a=> a.isDefault=false);
+                list[idx] = { ...list[idx], ...patch };
+                this.save(list);
+                return true;
+            },
+            remove(id) {
+                let list = this.list();
+                const beforeDefault = list.find(a=>a.isDefault);
+                list = list.filter(a=>a.id!==id);
+                // 保证至少存在一个默认（如果还剩下地址且之前默认被删）
+                if (beforeDefault && !list.find(a=>a.isDefault) && list.length) list[0].isDefault = true;
+                this.save(list);
+                return true;
+            },
+            setDefault(id) {
+                const list = this.list();
+                list.forEach(a=> a.isDefault = (a.id===id));
+                this.save(list);
+            }
+        };
+        
+        function renderAddresses() {
+            const wrap = document.getElementById('addressList');
+            if (!wrap) return;
+            const list = AddressBook.list();
+            wrap.innerHTML = '';
+            if (!list.length) {
+                const empty = document.createElement('div');
+                empty.className = 'text-gray-500 text-sm';
+                empty.textContent = '暂无收货地址，点击下方添加新地址';
+                wrap.appendChild(empty);
+                return;
+            }
+            list.forEach(a => {
+                const row = document.createElement('div');
+                row.className = 'border border-gray-200 rounded-lg p-3 flex justify-between items-start';
+                row.innerHTML = `
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-medium text-gray-800">${a.name}</span>
+                            ${a.isDefault ? '<span class="text-xs text-white bg-primary px-2 py-0.5 rounded">默认</span>' : ''}
+                        </div>
+                        <div class="text-sm text-gray-600 mt-1">${a.phone || ''}</div>
+                        <div class="text-sm text-gray-700 mt-1">${[a.region, a.detail].filter(Boolean).join(' ')}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        ${a.isDefault ? '' : `<button data-action="setDefault" data-id="${a.id}" class="text-primary border border-primary px-3 py-1 rounded text-sm hover:bg-primary/5">设为默认</button>`}
+                        <button data-action="edit" data-id="${a.id}" class="px-3 py-1 rounded text-sm border border-gray-300 hover:bg-gray-100">编辑</button>
+                        <button data-action="delete" data-id="${a.id}" class="px-3 py-1 rounded text-sm border border-gray-300 hover:bg-gray-100">删除</button>
+                    </div>
+                `;
+                wrap.appendChild(row);
+            });
+            // 事件委托
+            wrap.onclick = function(e){
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const id = btn.getAttribute('data-id');
+                const action = btn.getAttribute('data-action');
+                if (action==='setDefault') { AddressBook.setDefault(id); renderAddresses(); return; }
+                if (action==='edit') { openAddressModal(AddressBook.list().find(a=>a.id===id)); return; }
+                if (action==='delete') { if (confirm('确认删除该地址？')) { AddressBook.remove(id); renderAddresses(); } return; }
+            };
+        }
+        
+        function openAddressModal(addr){
+            document.getElementById('addressModalTitle').textContent = addr ? '编辑地址' : '新增地址';
+            document.getElementById('addressId').value = addr?.id || '';
+            document.getElementById('addressName').value = addr?.name || '';
+            document.getElementById('addressPhone').value = addr?.phone || '';
+            document.getElementById('addressRegion').value = addr?.region || '';
+            document.getElementById('addressDetail').value = addr?.detail || '';
+            document.getElementById('addressDefault').checked = !!addr?.isDefault;
+            document.getElementById('addressModal').classList.add('active');
+        }
+        
+        function closeAddressModal(){ document.getElementById('addressModal').classList.remove('active'); }
+        
+        // 购物车与浏览记录渲染
+        function renderShoppingCart() {
+            const cartContainer = document.getElementById('cartItems');
+            const totalCountEl = document.getElementById('cartTotalCount');
+            const totalPriceEl = document.getElementById('cartTotalPrice');
+            const cart = DataAccess.getData('shoppingCart', []);
+            
+            cartContainer.innerHTML = '';
+            let totalCount = 0;
+            let totalPrice = 0;
+            
+            if (cart.length === 0) {
+                cartContainer.innerHTML = '<p class="text-center text-gray-500 py-4">购物车为空</p>';
+            } else {
+                cart.forEach((item, index) => {
+                    totalCount += item.quantity;
+                    const numericPrice = parseFloat(String(item.price).replace('¥','').trim()) || 0;
+                    totalPrice += numericPrice * (item.quantity || 1);
+                    
+                    const el = document.createElement('div');
+                    el.className = 'flex border-b border-gray-100 pb-4';
+                    el.innerHTML = `
+                        <a href="Detail.html" data-index="${index}" class="w-20 h-20 rounded bg-gray-50 overflow-hidden flex-shrink-0 cart-link">
+                            <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover">
+                        </a>
+                        <div class="ml-3 flex-1">
+                            <a href="Detail.html" data-index="${index}" class="cart-link"><h4 class="text-gray-700 text-sm line-clamp-2">${item.title}</h4></a>
+                            <p class="text-gray-500 text-xs mt-1">规格: ${item.color || ''} ${item.size || ''}</p>
+                            <div class="flex justify-between items-center mt-2">
+                                <p class="text-primary font-bold">${item.price}</p>
+                                <div class="flex items-center border rounded">
+                                    <button data-action="decrement" data-index="${index}" class="w-6 h-6 flex items-center justify-center text-gray-500 hover:bg-gray-100">-</button>
+                                    <span class="w-6 text-center text-sm">${item.quantity}</span>
+                                    <button data-action="increment" data-index="${index}" class="w-6 h-6 flex items-center justify-center text-gray-500 hover:bg-gray-100">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    cartContainer.appendChild(el);
+                });
+                
+                // 事件委托：加减数量 & 跳转详情
+                cartContainer.onclick = function(e){
+                    const btn = e.target.closest('button[data-action]');
+                    if (btn) {
+                        const action = btn.getAttribute('data-action');
+                        const idx = parseInt(btn.getAttribute('data-index'));
+                        let cartList = DataAccess.getData('shoppingCart', []);
+                        
+                        if (!cartList[idx]) return;
+                        
+                        if (action === 'increment') {
+                            cartList[idx].quantity = (cartList[idx].quantity || 1) + 1;
+                        } else if (action === 'decrement') {
+                            cartList[idx].quantity = Math.max(1, (cartList[idx].quantity || 1) - 1);
+                        }
+                        
+                        DataAccess.saveData('shoppingCart', cartList);
+                        renderShoppingCart();
+                        return;
+                    }
+                    
+                    const link = e.target.closest('a.cart-link');
+                    if (link) {
+                        const idx = parseInt(link.getAttribute('data-index'));
+                        let cartList = DataAccess.getData('shoppingCart', []);
+                        const it = cartList[idx];
+                        
+                        if (it) {
+                            try { 
+                                localStorage.setItem('selectedProduct', JSON.stringify({ 
+                                    image: it.image, 
+                                    title: it.title, 
+                                    price: it.price 
+                                })); 
+                            } catch(_) {}
+                        }
+                    }
+                };
+            }
+            
+            totalCountEl.textContent = totalCount;
+            totalPriceEl.textContent = `¥${totalPrice.toFixed(2)}`;
+        }
+
+        function renderBrowseHistory() {
+            const historyContainer = document.getElementById('historyItems');
+            const history = DataAccess.getData('browseHistory', []);
+            
+            historyContainer.innerHTML = '';
+            
+            if (history.length === 0) {
+                historyContainer.innerHTML = `
+                    <div class="col-span-4 text-center text-gray-500 py-8">
+                        <i class="fa fa-clock-o text-2xl mb-2"></i>
+                        <p>暂无浏览记录</p>
+                    </div>
+                `;
+            } else {
+                history.forEach(item => {
+                    const a = document.createElement('a');
+                    a.href = 'Detail.html';
+                    a.className = 'flex flex-col items-center group';
+                    a.addEventListener('click', function(){
+                        try { 
+                            localStorage.setItem('selectedProduct', JSON.stringify({ 
+                                image: item.image, 
+                                title: item.title, 
+                                price: item.price 
+                            })); 
+                        } catch(_) {}
+                    });
+                    a.innerHTML = `
+                        <div class="w-full aspect-square rounded-lg overflow-hidden mb-2 bg-gray-50">
+                            <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        </div>
+                        <p class="text-gray-600 text-xs line-clamp-2 text-center">${item.title}</p>
+                        <p class="text-primary text-sm font-bold mt-1">${item.price}</p>
+                    `;
+                    historyContainer.appendChild(a);
+                });
+            }
+        }
+
+        // 收藏夹渲染
+        function renderFavorites() {
+            const favContainer = document.getElementById('favoriteItems');
+            const emptyEl = document.getElementById('favoritesEmpty');
+            const favs = DataAccess.getData('favorites', []);
+            
+            favContainer.innerHTML = '';
+            
+            if (!favs.length) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            
+            emptyEl.classList.add('hidden');
+            
+            favs.forEach(item => {
+                const a = document.createElement('a');
+                a.href = 'Detail.html';
+                a.className = 'flex flex-col items-center group';
+                a.addEventListener('click', function(){
+                    try { 
+                        localStorage.setItem('selectedProduct', JSON.stringify({ 
+                            image: item.image, 
+                            title: item.title, 
+                            price: item.price 
+                        })); 
+                    } catch(_) {}
+                });
+                a.innerHTML = `
+                    <div class="w-full aspect-square rounded-lg overflow-hidden mb-2 bg-gray-50">
+                        <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                    </div>
+                    <p class="text-gray-600 text-xs line-clamp-2 text-center">${item.title}</p>
+                    <p class="text-primary text-sm font-bold mt-1">${item.price}</p>
+                `;
+                favContainer.appendChild(a);
+            });
+        }
+
+        // 动态渲染订单（收货记录）
+        function renderOrders() {
+            const container = document.getElementById('orderItems');
+            const orders = DataAccess.getData('orders', []);
+            
+            container.innerHTML = '';
+            
+            if (!orders.length) {
+                container.innerHTML = '<p class="text-center text-gray-500 py-4">暂无订单记录</p>';
+                return;
+            }
+            
+            orders.forEach(order => {
+                const total = order.items.reduce((sum, it) => 
+                    sum + (parseFloat(String(it.price).replace('¥','').trim())||0) * (it.quantity||1), 0);
+                
+                const wrapper = document.createElement('div');
+                wrapper.className = 'border border-gray-100 rounded-lg overflow-hidden';
+                wrapper.innerHTML = `
+                    <div class="bg-gray-50 p-3 flex justify-between items-center">
+                        <span class="text-gray-600 text-sm">订单号: ${order.orderId}</span>
+                        <span class="${order.status==='已收货' ? 'text-tb-green' : 'text-orange-500'} text-sm font-medium">${order.status}</span>
+                    </div>
+                    <div class="p-3 space-y-3">
+                        ${order.items.map(it => `
+                            <div class=\"flex\">
+                                <a href=\"Detail.html\" class=\"w-16 h-16 rounded bg-gray-50 overflow-hidden flex-shrink-0 order-link\">
+                                    <img src=\"${it.image}\" alt=\"订单商品\" class=\"w-full h-full object-cover\">
+                                </a>
+                                <div class=\"ml-3 flex-1\">
+                                    <a href=\"Detail.html\" class=\"order-link\"><h4 class=\"text-gray-700 text-sm line-clamp-1\">${it.title}</h4></a>
+                                    <p class=\"text-gray-500 text-xs mt-1\">颜色: ${it.color || ''} 尺码: ${it.size || ''}</p>
+                                </div>
+                                <div class=\"text-right\">
+                                    <p class=\"text-primary font-bold text-sm\">${it.price}</p>
+                                    <p class=\"text-gray-500 text-xs mt-1\">x${it.quantity}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                        <div class="flex justify-between items-center pt-3 border-t border-gray-100">
+                            <p class="text-gray-600 text-sm">实付款: <span class="text-primary font-bold">¥${total.toFixed(2)}</span></p>
+                            <a href="Detail.html" class="text-primary border border-primary px-3 py-1 rounded text-sm hover:bg-primary/5 transition-colors">查看详情</a>
+                        </div>
+                    </div>
+                `;
+                
+                // 所有订单内链接跳转前设置 selectedProduct（取第一件）
+                wrapper.querySelectorAll('a').forEach(a => {
+                    a.addEventListener('click', function(){
+                        const first = order.items[0];
+                        try { 
+                            localStorage.setItem('selectedProduct', JSON.stringify({ 
+                                image:first.image, 
+                                title:first.title, 
+                                price:first.price 
+                            })); 
+                        } catch(_) {}
+                    });
+                });
+                
+                container.appendChild(wrapper);
+            });
+        }
+
+        // 结算：将购物车生成订单（未收货），并清空购物车
+        function setupCheckout() {
+            const btn = document.getElementById('checkoutBtn');
+            btn.addEventListener('click', function(){
+                const cart = DataAccess.getData('shoppingCart', []);
+                
+                if (!cart.length) {
+                    alert('购物车为空');
+                    return;
+                }
+                
+                // 检查是否登录
+                if (!UserSystem.getCurrentUserId()) {
+                    if (confirm('请先登录再结算，是否前往登录？')) {
+                        window.location.href = 'login.html';
+                    }
+                    return;
+                }
+                
+                const order = {
+                    orderId: 'ORD' + Date.now(),
+                    createdAt: Date.now(),
+                    status: '未收货',
+                    items: cart
+                };
+                
+                let orders = DataAccess.getData('orders', []);
+                orders.unshift(order);
+                DataAccess.saveData('orders', orders);
+                
+                // 清空购物车
+                DataAccess.saveData('shoppingCart', []);
+                
+                alert('结算成功，已生成订单，状态为未收货');
+                renderShoppingCart();
+                renderOrders();
+            });
+        }
+
+        // 高德地图定位功能
+        function setupLocationFunctionality() {
+            let lastLocatedAddress = '';
+            document.getElementById('getLocation').addEventListener('click', function() {
+                const locationResult = document.getElementById('locationResult');
+                const addressInfo = document.getElementById('addressInfo');
+                const loadingSpinner = document.getElementById('loadingSpinner');
+                const retryButton = document.getElementById('retryLocation');
+                const mapPreview = document.getElementById('mapPreview');
+                
+                // 显示加载状态
+                locationResult.classList.remove('hidden');
+                loadingSpinner.classList.remove('hidden');
+                addressInfo.innerHTML = '<span class="text-gray-500">正在获取位置信息...</span>';
+                
+                // 检查浏览器定位支持
+                if (!navigator.geolocation) {
+                    addressInfo.innerHTML = '<span class="text-red-500">您的浏览器不支持定位功能，请更换现代浏览器（如Chrome、Edge）</span>';
+                    loadingSpinner.classList.add('hidden');
+                    return;
+                }
+                
+                try {
+                    // 初始化地图
+                    const map = new AMap.Map('map-container', {
+                        zoom: 14,
+                        center: [116.39748, 39.90882]
+                    });
+                    
+                    // 使用高德定位插件
+                    AMap.plugin(['AMap.Geolocation', 'AMap.Geocoder'], function() {
+                        const geolocation = new AMap.Geolocation({
+                            enableHighAccuracy: true,
+                            timeout: 15000,
+                            buttonPosition: 'RB',
+                            zoomToAccuracy: false,
+                            showMarker: false,
+                            showCircle: false
+                        });
+                        
+                        const geocoder = new AMap.Geocoder({
+                            city: "全国",
+                            radius: 1000
+                        });
+                        
+                        // 获取当前位置
+                        geolocation.getCurrentPosition(function(status, result) {
+                            console.log('定位状态:', status, '结果:', result);
+                            
+                            // 隐藏加载动画
+                            loadingSpinner.classList.add('hidden');
+                            
+                            if (status === 'complete') {
+                                const position = result.position;
+                                
+                                if (position) {
+                                    // 使用逆地理编码获取详细地址
+                                    geocoder.getAddress([position.lng, position.lat], function(geoStatus, geoResult) {
+                                        console.log('逆地理编码状态:', geoStatus, '结果:', geoResult);
+                                        
+                                        if (geoStatus === 'complete' && geoResult.info === 'OK') {
+                                            const address = geoResult.regeocode.formattedAddress;
+                                            const addressComponent = geoResult.regeocode.addressComponent;
+                                            
+                                            // 构建完整的地址信息
+                                            let fullAddress = address;
+                                            if (addressComponent) {
+                                                fullAddress = `${addressComponent.province || ''}${addressComponent.city || ''}${addressComponent.district || ''}${addressComponent.township || ''}${addressComponent.street || ''}${addressComponent.streetNumber || ''}`;
+                                            }
+                                            
+                                            addressInfo.innerHTML = `
+                                                <div class="mb-2">
+                                                    <strong>完整地址：</strong>${fullAddress}
+                                                </div>
+                                                <div class="text-xs text-gray-500">
+                                                    经度: ${position.lng.toFixed(6)} | 纬度: ${position.lat.toFixed(6)}<br>
+                                                    精度: ${result.accuracy || '未知'}米
+                                                </div>
+                                            `;
+                                            lastLocatedAddress = fullAddress;
+                                            
+                                            // 显示地图预览
+                                            showMapPreview(position.lng, position.lat, fullAddress);
+                                            
+                                        } else {
+                                            // 逆地理编码失败，使用定位返回的地址信息
+                                            const fallbackAddress = result.formattedAddress || 
+                                                                   (result.addressComponent ? 
+                                                                    `${result.addressComponent.province || ''}${result.addressComponent.city || ''}${result.addressComponent.district || ''}` : 
+                                                                    '未知位置');
+                                            
+                                            addressInfo.innerHTML = `
+                                                <div class="mb-2">
+                                                    <strong>地址信息：</strong>${fallbackAddress}
+                                                </div>
+                                                <div class="text-xs text-gray-500">
+                                                    经度: ${position.lng.toFixed(6)} | 纬度: ${position.lat.toFixed(6)}<br>
+                                                    <span class="text-orange-500">地址信息可能不完整</span>
+                                                </div>
+                                            `;
+                                            lastLocatedAddress = fallbackAddress;
+                                            
+                                            // 显示地图预览
+                                            showMapPreview(position.lng, position.lat, fallbackAddress);
+                                        }
+                                        
+                                        // 显示重试按钮
+                                        document.getElementById('retryLocation').classList.remove('hidden');
+                                    });
+                                } else {
+                                    addressInfo.innerHTML = '<span class="text-red-500">获取位置坐标失败，请重试</span>';
+                                    document.getElementById('retryLocation').classList.remove('hidden');
+                                }
+                            } else {
+                                // 定位失败处理
+                                let errorMessage = '定位失败：';
+                                switch(result.info) {
+                                    case 'PERMISSION_DENIED':
+                                        errorMessage += '您拒绝了位置权限请求，请在浏览器设置中允许位置访问';
+                                        break;
+                                    case 'POSITION_UNAVAILABLE':
+                                        errorMessage += '无法获取您的位置，请检查网络连接和GPS设置';
+                                        break;
+                                    case 'TIMEOUT':
+                                        errorMessage += '定位请求超时，请重试';
+                                        break;
+                                    default:
+                                        errorMessage += result.message || '未知错误';
+                                }
+                                addressInfo.innerHTML = `<span class="text-red-500">${errorMessage}</span>`;
+                                document.getElementById('retryLocation').classList.remove('hidden');
+                            }
+                        });
+                    });
+                } catch (error) {
+                    console.error('定位异常:', error);
+                    loadingSpinner.classList.add('hidden');
+                    addressInfo.innerHTML = `<span class="text-red-500">定位功能异常：${error.message}</span>`;
+                    document.getElementById('retryLocation').classList.remove('hidden');
+                }
+            });
+            
+            // 重新定位功能
+            document.getElementById('retryLocation').addEventListener('click', function() {
+                document.getElementById('getLocation').click();
+            });
+            // 设为默认收货地址（基于定位）
+            document.getElementById('setDefaultFromLocation').addEventListener('click', function(){
+                if (!UserSystem.getCurrentUserId()) { alert('请先登录'); return; }
+                if (!lastLocatedAddress) { alert('请先获取当前位置'); return; }
+                // 创建或更新默认地址
+                const list = AddressBook.list();
+                // 如果存在完全相同的detail则直接设为默认
+                const existed = list.find(a=> a.detail===lastLocatedAddress);
+                if (existed) {
+                    AddressBook.setDefault(existed.id);
+                } else {
+                    AddressBook.add({ name:'收货人', phone:'', region:'', detail:lastLocatedAddress, isDefault:true });
+                }
+                renderAddresses();
+                alert('已设为默认收货地址');
+            });
+        }
+        
+        // 显示地图预览
+        function showMapPreview(lng, lat, address) {
+            const mapPreview = document.getElementById('mapPreview');
+            mapPreview.classList.remove('hidden');
+            
+            // 创建预览地图
+            const previewMap = new AMap.Map('mapPreview', {
+                zoom: 15,
+                center: [lng, lat],
+                viewMode: '2D'
+            });
+            
+            // 添加标记
+            const marker = new AMap.Marker({
+                position: [lng, lat],
+                map: previewMap
+            });
+            
+            // 添加信息窗口
+            const infoWindow = new AMap.InfoWindow({
+                content: `<div class="p-2 text-sm">${address}</div>`,
+                offset: new AMap.Pixel(0, -30)
+            });
+            
+            infoWindow.open(previewMap, [lng, lat]);
+            
+            // 添加缩放控件
+            previewMap.addControl(new AMap.Scale());
+        }
+        
+        // 页面加载时初始化
+        window.addEventListener('DOMContentLoaded', function() {
+            // 初始化用户系统
+            UserSystem.init();
+            // 渲染地址列表
+            renderAddresses();
+            
+            // 设置结算功能
+            setupCheckout();
+            
+            // 设置定位功能
+            setupLocationFunctionality();
+            
+            // 新增地址卡片
+            const addCard = document.getElementById('addAddressCard');
+            if (addCard) addCard.addEventListener('click', ()=> openAddressModal(null));
+            // 地址模态交互
+            document.getElementById('cancelAddress').addEventListener('click', closeAddressModal);
+            document.getElementById('addressModal').addEventListener('click', (e)=>{ if (e.target===document.getElementById('addressModal')) closeAddressModal(); });
+            document.getElementById('saveAddress').addEventListener('click', function(){
+                const id = document.getElementById('addressId').value.trim();
+                const payload = {
+                    name: document.getElementById('addressName').value.trim(),
+                    phone: document.getElementById('addressPhone').value.trim(),
+                    region: document.getElementById('addressRegion').value.trim(),
+                    detail: document.getElementById('addressDetail').value.trim(),
+                    isDefault: document.getElementById('addressDefault').checked
+                };
+                if (!payload.name || !payload.detail) { alert('请填写姓名与详细地址'); return; }
+                if (id) { AddressBook.update(id, payload); } else { AddressBook.add(payload); }
+                renderAddresses();
+                closeAddressModal();
+            });
+            
+            // 页面加载时检查定位权限
+            if ('geolocation' in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    function() {
+                        console.log('位置权限已授予');
+                    },
+                    function(error) {
+                        console.log('位置权限被拒绝或无法获取位置');
+                    }
+                );
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品详情</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色 - 与淘宝保持一致 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF4400', // 淘宝橙色
+                        secondary: '#FFB800',
+                        'tb-yellow': '#FFD733',
+                        'tb-blue': '#1677FF',
+                        'tb-green': '#00A862',
+                        'tb-gray': '#F5F5F5',
+                        'tb-dark': '#333333',
+                        'wechat': '#07C160',
+                        'qq': '#12B7F5'
+                    },
+                    fontFamily: {
+                        sans: ['PingFang SC', 'Helvetica Neue', 'Arial', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .text-shadow {
+                text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            }
+            .rating-star {
+                color: #FFB800;
+            }
+            .img-nav-btn {
+                opacity: 0.7;
+                transition: opacity 0.3s, transform 0.3s;
+            }
+            .img-nav-btn:hover {
+                opacity: 1;
+                transform: scale(1.1);
+            }
+            .share-popup-enter {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            .share-popup-enter-active {
+                opacity: 1;
+                transform: translateY(0);
+                transition: opacity 0.3s, transform 0.3s;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+    <!-- 顶部导航栏 - 淘宝风格 -->
+    <div class="bg-white border-b border-gray-200 text-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center h-10">
+                <div class="flex items-center space-x-2">
+                    <a href="taobao.html" class="text-primary hover:underline inline-flex items-center">
+                        <i class="fa fa-angle-left mr-1"></i> 返回淘宝
+                    </a>
+                </div>
+                <div class="text-gray-700 font-medium hidden md:block">商品详情</div>
+                <div class="flex items-center space-x-4">
+                    <a href="#" id="shareBtn" class="text-gray-600 hover:text-primary transition-colors cursor-pointer">
+                        <i class="fa fa-share-alt mr-1 hidden md:inline"></i>
+                        <span class="hidden md:inline">分享</span>
+                    </a>
+                    <a href="mine.html" class="text-gray-600 hover:text-primary transition-colors">
+                        <i class="fa fa-user mr-1 hidden md:inline"></i>
+                        <span class="hidden md:inline">我的淘宝</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-grow">
+        <!-- 商品图片预览区 -->
+        <div class="bg-white py-2 md:py-4">
+            <div class="container mx-auto px-2">
+                <div class="flex justify-center relative">
+                    <div id="productImageContainer" class="w-full max-w-xl">
+                        <!-- 左移右移按钮 -->
+                        <button id="prevImageBtn" class="img-nav-btn absolute left-2 top-1/2 -translate-y-1/2 bg-black/30 text-white w-10 h-10 rounded-full flex items-center justify-center">
+                            <i class="fa fa-angle-left text-xl"></i>
+                        </button>
+                        
+                        <img id="productImage" src="" alt="商品图片" class="w-full object-cover">
+                        
+                        <button id="nextImageBtn" class="img-nav-btn absolute right-2 top-1/2 -translate-y-1/2 bg-black/30 text-white w-10 h-10 rounded-full flex items-center justify-center">
+                            <i class="fa fa-angle-right text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 缩略图导航 -->
+                <div class="flex justify-center mt-3 space-x-2 overflow-x-auto scrollbar-hide pb-2">
+                    <div class="w-16 h-16 rounded-md overflow-hidden border-2 border-primary">
+                        <img src="" alt="缩略图" class="w-full h-full object-cover" id="thumbnail1">
+                    </div>
+                    <div class="w-16 h-16 rounded-md overflow-hidden border-2 border-transparent hover:border-primary/50">
+                        <img src="R.png" alt="缩略图" class="w-full h-full object-cover" id="thumbnail2">
+                    </div>
+                    <div class="w-16 h-16 rounded-md overflow-hidden border-2 border-transparent hover:border-primary/50">
+                        <img src="R.png" alt="缩略图" class="w-full h-full object-cover" id="thumbnail3">
+                    </div>
+                    <div class="w-16 h-16 rounded-md overflow-hidden border-2 border-transparent hover:border-primary/50">
+                        <img src="R.png" alt="缩略图" class="w-full h-full object-cover" id="thumbnail4">
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 商品信息区 -->
+        <div class="bg-white border-t border-gray-100 mt-1">
+            <div class="container mx-auto px-4 py-4">
+                <h1 id="productTitle" class="text-xl md:text-2xl font-bold text-gray-800 mb-3 leading-tight"></h1>
+                
+                <!-- 价格区域 -->
+                <div class="bg-tb-gray/50 p-3 rounded-lg mb-4">
+                    <div class="flex items-baseline">
+                        <span class="text-gray-500 mr-2">价格</span>
+                        <p id="productPrice" class="text-primary text-2xl md:text-3xl font-bold"></p>
+                        <span class="text-gray-400 line-through ml-2 text-sm">¥199.00</span>
+                    </div>
+                    <div class="flex items-center mt-2 text-sm">
+                        <span class="text-gray-500 mr-2">促销</span>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="bg-red-50 text-red-500 px-2 py-0.5 rounded">满200减20</span>
+                            <span class="bg-red-50 text-red-500 px-2 py-0.5 rounded">领券减10</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 销量和评价 -->
+                <div class="flex items-center text-sm text-gray-500 border-t border-b border-gray-100 py-3">
+                    <div class="flex items-center">
+                        <span>月销 <span class="text-primary ml-1">2.3万+</span></span>
+                    </div>
+                    <div class="h-4 w-px bg-gray-300 mx-4"></div>
+                    <div class="flex items-center">
+                        <span>评价 <span class="text-primary ml-1">5000+</span></span>
+                    </div>
+                    <div class="h-4 w-px bg-gray-300 mx-4"></div>
+                    <div class="flex items-center">
+                        <span>累计销量 <span class="text-primary ml-1">10万+</span></span>
+                    </div>
+                </div>
+                
+                <!-- 地址 -->
+                <div class="flex items-center justify-between py-3 border-b border-gray-100">
+                    <div class="flex items-center">
+                        <i class="fa fa-map-marker text-gray-500 mr-2"></i>
+                        <span class="text-gray-500">发货地</span>
+                    </div>
+                    <div class="text-gray-700">广东广州</div>
+                </div>
+                
+                <!-- 商品规格选择 -->
+                <div class="py-3 border-b border-gray-100">
+                    <div class="flex items-center mb-3">
+                        <span class="text-gray-500 w-16">颜色分类</span>
+                        <div class="flex flex-wrap gap-2 flex-1">
+                            <div class="border-2 border-primary rounded-md p-1">
+                                <img src="R.png" alt="颜色" class="w-14 h-14 object-cover">
+                                <span class="text-xs block text-center mt-1">白色</span>
+                            </div>
+                            <div class="border-2 border-gray-200 hover:border-primary/50 rounded-md p-1">
+                                <img src="R.png" alt="颜色" class="w-14 h-14 object-cover">
+                                <span class="text-xs block text-center mt-1">黑色</span>
+                            </div>
+                            <div class="border-2 border-gray-200 hover:border-primary/50 rounded-md p-1">
+                                <img src="R.png" alt="颜色" class="w-14 h-14 object-cover">
+                                <span class="text-xs block text-center mt-1">蓝色</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center">
+                        <span class="text-gray-500 w-16">尺寸</span>
+                        <div class="flex flex-wrap gap-2 flex-1">
+                            <div class="border-2 border-primary rounded-md px-3 py-2 text-sm">S</div>
+                            <div class="border-2 border-gray-200 hover:border-primary/50 rounded-md px-3 py-2 text-sm">M</div>
+                            <div class="border-2 border-gray-200 hover:border-primary/50 rounded-md px-3 py-2 text-sm">L</div>
+                            <div class="border-2 border-gray-200 hover:border-primary/50 rounded-md px-3 py-2 text-sm">XL</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 数量选择 -->
+                <div class="py-3 border-b border-gray-100">
+                    <div class="flex items-center">
+                        <span class="text-gray-500 w-16">购买数量</span>
+                        <div class="flex items-center border border-gray-300 rounded-md w-32">
+                            <button class="w-8 h-10 flex items-center justify-center border-r border-gray-300 hover:bg-gray-50">-</button>
+                            <input type="number" value="1" min="1" class="w-16 h-10 text-center focus:outline-none">
+                            <button class="w-8 h-10 flex items-center justify-center border-l border-gray-300 hover:bg-gray-50">+</button>
+                        </div>
+                        <span class="ml-3 text-sm text-gray-500">库存 2356 件</span>
+                    </div>
+                </div>
+                
+                <!-- 服务保障 -->
+                <div class="py-3 border-b border-gray-100">
+                    <div class="flex flex-wrap gap-y-3">
+                        <div class="flex items-center w-1/2">
+                            <i class="fa fa-check-circle text-tb-green mr-2"></i>
+                            <span class="text-sm text-gray-600">七天无理由退换</span>
+                        </div>
+                        <div class="flex items-center w-1/2">
+                            <i class="fa fa-check-circle text-tb-green mr-2"></i>
+                            <span class="text-sm text-gray-600">48小时发货</span>
+                        </div>
+                        <div class="flex items-center w-1/2">
+                            <i class="fa fa-check-circle text-tb-green mr-2"></i>
+                            <span class="text-sm text-gray-600">假一赔四</span>
+                        </div>
+                        <div class="flex items-center w-1/2">
+                            <i class="fa fa-check-circle text-tb-green mr-2"></i>
+                            <span class="text-sm text-gray-600">极速退款</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 店铺信息 -->
+                <div class="py-3">
+                    <div class="flex items-center">
+                        <img src="R.png" alt="店铺Logo" class="w-10 h-10 rounded-full object-cover">
+                        <div class="ml-3 flex-1">
+                            <div class="flex items-center">
+                                <span class="font-medium text-gray-800">潮流服饰旗舰店</span>
+                                <span class="ml-2 bg-tb-blue/10 text-tb-blue text-xs px-1.5 py-0.5 rounded">天猫</span>
+                            </div>
+                            <div class="flex items-center mt-1 text-sm text-gray-500">
+                                <span>描述相符 4.8</span>
+                                <span class="mx-2">|</span>
+                                <span>服务态度 4.9</span>
+                                <span class="mx-2">|</span>
+                                <span>物流速度 4.7</span>
+                            </div>
+                        </div>
+                        <button class="border border-primary text-primary px-4 py-1.5 rounded-full text-sm hover:bg-primary/5 transition-colors">
+                            进店逛逛
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 产品视频 -->
+        <div class="bg-white mt-1 p-4">
+            <div class="container mx-auto px-4">
+                <h3 class="text-gray-800 font-semibold mb-3">产品视频</h3>
+                <div class="rounded-lg overflow-hidden bg-black">
+                    <video id="productVideo" class="w-full" controls preload="metadata" poster="R.png">
+                        <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4">
+                        您的浏览器不支持视频播放。
+                    </video>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 商品详情标签页 -->
+        <div class="bg-white mt-1">
+            <div class="container mx-auto px-4">
+                <div class="flex border-b border-gray-200">
+                    <div class="tab-item py-3 px-4 font-medium text-primary border-b-2 border-primary" data-tab="details">商品详情</div>
+                    <div class="tab-item py-3 px-4 font-medium text-gray-500 hover:text-primary" data-tab="specs">规格参数</div>
+                    <div class="tab-item py-3 px-4 font-medium text-gray-500 hover:text-primary" data-tab="reviews">买家评价 (5000+)</div>
+                </div>
+                
+                <!-- 商品详情内容 -->
+                <div class="tab-content" id="details-content">
+                    <div class="py-4">
+                        <div class="text-center mb-6">
+                            <img src="R.png" alt="商品详情" class="max-w-full h-auto">
+                        </div>
+                        <div class="text-center mb-6">
+                            <img src="R.png" alt="商品详情" class="max-w-full h-auto">
+                        </div>
+                        <div class="text-center">
+                            <img src="R.png" alt="商品详情" class="max-w-full h-auto">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 规格参数内容 -->
+                <div class="tab-content hidden" id="specs-content">
+                    <div class="py-4">
+                        <table class="w-full text-sm">
+                            <tbody>
+                                <tr class="border-b border-gray-100">
+                                    <td class="py-3 px-2 text-gray-500 w-1/3">品牌</td>
+                                    <td class="py-3 px-2 text-gray-800">潮流前线</td>
+                                </tr>
+                                <tr class="border-b border-gray-100">
+                                    <td class="py-3 px-2 text-gray-500">材质</td>
+                                    <td class="py-3 px-2 text-gray-800">棉 95%，氨纶 5%</td>
+                                </tr>
+                                <tr class="border-b border-gray-100">
+                                    <td class="py-3 px-2 text-gray-500">颜色</td>
+                                    <td class="py-3 px-2 text-gray-800">白色、黑色、蓝色</td>
+                                </tr>
+                                <tr class="border-b border-gray-100">
+                                    <td class="py-3 px-2 text-gray-500">尺码</td>
+                                    <td class="py-3 px-2 text-gray-800">S、M、L、XL</td>
+                                </tr>
+                                <tr class="border-b border-gray-100">
+                                    <td class="py-3 px-2 text-gray-500">重量</td>
+                                    <td class="py-3 px-2 text-gray-800">约250g</td>
+                                </tr>
+                                <tr class="border-b border-gray-100">
+                                    <td class="py-3 px-2 text-gray-500">洗涤方式</td>
+                                    <td class="py-3 px-2 text-gray-800">建议手洗，水温不超过30℃</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- 评论内容 -->
+                <div class="tab-content hidden" id="reviews-content">
+                    <div class="py-4">
+                        <!-- 评论统计 -->
+                        <div class="flex flex-col md:flex-row border-b border-gray-100 pb-4 mb-4">
+                            <div class="flex flex-col items-center justify-center md:w-1/4 mb-4 md:mb-0">
+                                <span class="text-4xl font-bold text-gray-800">4.8</span>
+                                <div class="flex mt-2">
+                                    <i class="fa fa-star rating-star"></i>
+                                    <i class="fa fa-star rating-star"></i>
+                                    <i class="fa fa-star rating-star"></i>
+                                    <i class="fa fa-star rating-star"></i>
+                                    <i class="fa fa-star-half-o rating-star"></i>
+                                </div>
+                                <span id="reviewsStatsCount" class="text-gray-500 mt-1">基于5000+评价</span>
+                            </div>
+                            
+                            <div class="md:w-3/4 grid grid-cols-3 gap-2">
+                                <div class="text-center">
+                                    <div class="text-sm text-gray-500">好评</div>
+                                    <div class="text-primary font-medium mt-1">96%</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-sm text-gray-500">中评</div>
+                                    <div class="text-gray-700 font-medium mt-1">3%</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-sm text-gray-500">差评</div>
+                                    <div class="text-gray-700 font-medium mt-1">1%</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 评论筛选 -->
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            <button class="px-3 py-1 bg-primary text-white rounded-full text-sm">全部评价</button>
+                            <button class="px-3 py-1 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-full text-sm transition-colors">有图评价</button>
+                            <button class="px-3 py-1 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-full text-sm transition-colors">好评</button>
+                            <button class="px-3 py-1 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-full text-sm transition-colors">中评</button>
+                            <button class="px-3 py-1 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-full text-sm transition-colors">差评</button>
+                        </div>
+
+                        <!-- 发表评论区域 -->
+                        <div class="mb-6 border-b border-gray-200 pb-4">
+                            <h4 class="text-gray-800 font-medium mb-3">发表评论</h4>
+                            <div class="flex">
+                                <img src="R.png" alt="当前用户头像" class="w-10 h-10 rounded-full object-cover">
+                                <div class="ml-3 flex-1">
+                                    <textarea id="commentInput" class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none" rows="3" placeholder="分享你的使用感受..."></textarea>
+                                    <div class="flex justify-between mt-3">
+                                        <div class="text-sm text-gray-500">请文明发言，理性评论</div>
+                                        <button id="submitComment" class="bg-primary text-white px-4 py-1.5 rounded-lg text-sm hover:bg-primary/90 transition-colors">
+                                            发表评论
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 评论列表 -->
+                        <div class="space-y-6">
+                            <!-- 评论1 -->
+                            <div class="border-b border-gray-100 pb-6">
+                                <div class="flex">
+                                    <img src="R.png" alt="用户头像" class="w-10 h-10 rounded-full object-cover">
+                                    <div class="ml-3 flex-1">
+                                        <div class="flex justify-between">
+                                            <span class="font-medium text-gray-800">用户123456</span>
+                                            <span class="text-sm text-gray-500">2023-10-15</span>
+                                        </div>
+                                        <div class="flex mt-1">
+                                            <i class="fa fa-star rating-star"></i>
+                                            <i class="fa fa-star rating-star"></i>
+                                            <i class="fa fa-star rating-star"></i>
+                                            <i class="fa fa-star rating-star"></i>
+                                            <i class="fa fa-star rating-star"></i>
+                                        </div>
+                                        <p class="mt-2 text-gray-800">衣服质量很好，面料舒适，尺码标准，穿上很合身，推荐购买！</p>
+                                        
+                                        <div class="flex gap-2 mt-3">
+                                            <img src="R.png" alt="评论图片" class="w-20 h-20 object-cover rounded">
+                                            <img src="R.png" alt="评论图片" class="w-20 h-20 object-cover rounded">
+                                        </div>
+                                        
+                                        <div class="mt-3 flex items-center text-sm text-gray-500">
+                                            <span>颜色：白色</span>
+                                            <span class="mx-2">|</span>
+                                            <span>尺码：M</span>
+                                        </div>
+                                        
+                                        <div class="mt-3 flex items-center text-sm text-gray-500">
+                                            <button class="flex items-center hover:text-primary transition-colors">
+                                                <i class="fa fa-thumbs-o-up mr-1"></i> 有用 (128)
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 评论2 -->
+                            <div class="border-b border-gray-100 pb-6">
+                                <div class="flex">
+                                    <img src="R.png" alt="用户头像" class="w-10 h-10 rounded-full object-cover">
+                                    <div class="ml-3 flex-1">
+                                        <div class="flex justify-between">
+                                            <span class="font-medium text-gray-800">阳光明媚</span>
+                                            <span class="text-sm text-gray-500">2023-10-10</span>
+                                        </div>
+                                        <div class="flex mt-1">
+                                            <i class="fa fa-star rating-star"></i>
+                                            <i class="fa fa-star rating-star"></i>
+                                            <i class="fa fa-star rating-star"></i>
+                                            <i class="fa fa-star rating-star"></i>
+                                            <i class="fa fa-star-o"></i>
+                                        </div>
+                                        <p class="mt-2 text-gray-800">物流很快，第二天就收到了。衣服款式不错，就是有点薄，春秋穿合适，冬天可能有点冷。</p>
+                                        
+                                        <div class="mt-3 flex items-center text-sm text-gray-500">
+                                            <span>颜色：黑色</span>
+                                            <span class="mx-2">|</span>
+                                            <span>尺码：L</span>
+                                        </div>
+                                        
+                                        <div class="mt-3 flex items-center text-sm text-gray-500">
+                                            <button class="flex items-center hover:text-primary transition-colors">
+                                                <i class="fa fa-thumbs-o-up mr-1"></i> 有用 (64)
+                                            </button>
+                                        </div>
+                                        
+                                        <!-- 商家回复 -->
+                                        <div class="mt-3 bg-gray-50 p-2 rounded text-sm">
+                                            <div class="text-gray-400">商家回复：</div>
+                                            <div class="text-gray-700 mt-1">感谢您的评价，这款是春秋款，确实比较适合春秋季节穿着，冬季可以作为内搭哦~</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 评论3 -->
+                            <div>
+                                <div class="flex">
+                                    <img src="R.png" alt="用户头像" class="w-10 h-10 rounded-full object-cover">
+                                    <div class="ml-3 flex-1">
+                                        <div class="flex justify-between">
+                                            <span class="font-medium text-gray-800">大海无量</span>
+                                            <span class="text-sm text-gray-500">2023-09-28</span>
+                                        </div>
+                                        <div class="flex mt-1">
+                                            <i class="fa fa-star rating-star"></i>
+                                            <i class="fa fa-star rating-star"></i>
+                                            <i class="fa fa-star rating-star"></i>
+                                            <i class="fa fa-star-o"></i>
+                                            <i class="fa fa-star-o"></i>
+                                        </div>
+                                        <p class="mt-2 text-gray-800">颜色有点色差，没有图片上那么亮，而且做工一般，有线头。不过价格摆在这，也算可以了。</p>
+                                        
+                                        <div class="mt-3 flex items-center text-sm text-gray-500">
+                                            <span>颜色：蓝色</span>
+                                            <span class="mx-2">|</span>
+                                            <span>尺码：XL</span>
+                                        </div>
+                                        
+                                        <div class="mt-3 flex items-center text-sm text-gray-500">
+                                            <button class="flex items-center hover:text-primary transition-colors">
+                                                <i class="fa fa-thumbs-o-up mr-1"></i> 有用 (23)
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 加载更多评论 -->
+                        <div class="text-center mt-6">
+                            <button class="border border-gray-300 text-gray-700 px-6 py-2 rounded-full text-sm hover:bg-gray-50 transition-colors">
+                                加载更多评论
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 空状态 -->
+        <div id="emptyState" class="hidden text-center text-gray-500 mt-16 py-10">
+            <i class="fa fa-search-minus text-4xl mb-4 text-gray-300"></i>
+            <p class="mb-4">未找到商品信息，请返回首页重新选择。</p>
+            <a href="taobao.html" class="text-primary hover:underline inline-flex items-center">
+                <i class="fa fa-angle-left mr-1"></i> 返回首页
+            </a>
+        </div>
+    </main>
+    
+    <!-- 底部操作栏 - 固定在底部 -->
+    <div class="bg-white border-t border-gray-200 py-2 sticky bottom-0 z-40">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between">
+                <button id="favBtn" class="flex flex-col items-center justify-center w-16 h-12 text-gray-600">
+                    <i class="fa fa-heart-o text-xl mb-1"></i>
+                    <span class="text-xs">收藏</span>
+                </button>
+                
+                <div class="flex-1 mx-2 grid grid-cols-2 gap-2">
+                    <button id="addToCartBtn" class="bg-white border border-primary text-primary rounded-lg py-2 font-medium hover:bg-primary/5 transition-colors">
+                        加入购物车
+                    </button>
+                    <button id="buyNowBtn" class="bg-primary hover:bg-primary/90 text-white rounded-lg py-2 font-medium transition-colors">
+                        立即购买
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分享弹窗 -->
+    <div id="sharePopup" class="fixed inset-0 bg-black/50 z-50 hidden flex-col items-center justify-end">
+        <div class="bg-white w-full rounded-t-2xl p-6 transform transition-all duration-300 translate-y-full" id="shareContent">
+            <div class="text-center mb-6">
+                <h3 class="text-lg font-semibold text-gray-800">分享到</h3>
+            </div>
+            
+            <div class="grid grid-cols-4 gap-4 mb-8">
+                <div class="flex flex-col items-center" id="wechatShare">
+                    <div class="w-16 h-16 rounded-full bg-wechat/10 flex items-center justify-center mb-2">
+                        <i class="fa fa-weixin text-2xl text-wechat"></i>
+                    </div>
+                    <span class="text-sm text-gray-700">微信</span>
+                </div>
+                
+                <div class="flex flex-col items-center" id="qqShare">
+                    <div class="w-16 h-16 rounded-full bg-qq/10 flex items-center justify-center mb-2">
+                        <i class="fa fa-qq text-2xl text-qq"></i>
+                    </div>
+                    <span class="text-sm text-gray-700">QQ</span>
+                </div>
+                
+                <div class="flex flex-col items-center" id="wechatMomentsShare">
+                    <div class="w-16 h-16 rounded-full bg-wechat/10 flex items-center justify-center mb-2">
+                        <i class="fa fa-share-alt text-2xl text-wechat"></i>
+                    </div>
+                    <span class="text-sm text-gray-700">朋友圈</span>
+                </div>
+                
+                <div class="flex flex-col items-center" id="copyLinkShare">
+                    <div class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-2">
+                        <i class="fa fa-link text-2xl text-gray-600"></i>
+                    </div>
+                    <span class="text-sm text-gray-700">复制链接</span>
+                </div>
+            </div>
+            
+            <button id="cancelShare" class="w-full py-3 bg-gray-100 text-gray-800 rounded-lg font-medium">
+                取消
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            let product = null;
+            try {
+                product = JSON.parse(localStorage.getItem('selectedProduct') || 'null');
+            } catch (_) {}
+            if (!product) {
+                document.querySelector('main > div:not(#emptyState)').classList.add('hidden');
+                document.getElementById('emptyState').classList.remove('hidden');
+                return;
+            }
+            
+            // 设置商品信息
+            document.getElementById('productImage').src = product.image;
+            document.getElementById('thumbnail1').src = product.image;
+            document.getElementById('productTitle').textContent = product.title;
+            document.getElementById('productPrice').textContent = product.price;
+
+            // 收藏功能
+            // 用户上下文 + 收藏（按用户隔离）
+            function getCurrentUserId(){ try { return localStorage.getItem('currentUserId') || ''; } catch(_) { return ''; } }
+            function userKey(base){ const uid=getCurrentUserId(); return (uid? uid : 'guest') + '_' + base; }
+            function favs(){ try{ return JSON.parse(localStorage.getItem(userKey('favorites'))||'[]'); }catch(_){ return []; } }
+            function saveFavs(list){ try{ localStorage.setItem(userKey('favorites'), JSON.stringify(list)); }catch(_){} }
+            const id = (product.image||'') + '|' + product.title;
+            function isFav(){ return favs().some(p=>p.id===id); }
+            function setFavUI(active){
+                const btn=document.getElementById('favBtn');
+                const icon=btn.querySelector('i');
+                if(active){
+                    icon.classList.remove('fa-heart-o');
+                    icon.classList.add('fa-heart');
+                    btn.classList.remove('text-gray-600');
+                    btn.classList.add('text-primary');
+                }else{
+                    icon.classList.remove('fa-heart');
+                    icon.classList.add('fa-heart-o');
+                    btn.classList.add('text-gray-600');
+                    btn.classList.remove('text-primary');
+                }
+            }
+            setFavUI(isFav());
+            document.getElementById('favBtn').addEventListener('click', function(){
+                const list=favs();
+                const idx=list.findIndex(p=>p.id===id);
+                if(idx>=0){ 
+                    list.splice(idx,1); 
+                    saveFavs(list); 
+                    setFavUI(false); 
+                    showToast('已取消收藏');
+                }else{ 
+                    list.push({ id, image:product.image, title:product.title, price:product.price }); 
+                    saveFavs(list); 
+                    setFavUI(true);
+                    showToast('收藏成功');
+                }
+            });
+            
+            // 简单的提示框功能
+            function showToast(message) {
+                const toast = document.createElement('div');
+                toast.className = 'fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-black/70 text-white px-4 py-2 rounded-full text-sm z-50';
+                toast.textContent = message;
+                document.body.appendChild(toast);
+                
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+                    setTimeout(() => {
+                        document.body.removeChild(toast);
+                    }, 300);
+                }, 1500);
+            }
+            
+            // 数量选择功能
+            const minusBtn = document.querySelector('.flex.items-center.border button:first-child');
+            const plusBtn = document.querySelector('.flex.items-center.border button:last-child');
+            const quantityInput = document.querySelector('.flex.items-center.border input');
+            
+            minusBtn.addEventListener('click', () => {
+                let value = parseInt(quantityInput.value);
+                if (value > 1) {
+                    quantityInput.value = value - 1;
+                }
+            });
+            
+            plusBtn.addEventListener('click', () => {
+                let value = parseInt(quantityInput.value);
+                quantityInput.value = value + 1;
+            });
+
+            // 工具方法：获取已选规格（颜色、尺寸）
+            function getSelectedSpecs() {
+                const specSections = document.querySelectorAll('.py-3.border-b.border-gray-100 .flex.items-center');
+                let color = '';
+                let size = '';
+                if (specSections[0]) {
+                    const selectedColor = specSections[0].querySelector('.flex-1 .border-2.border-primary.rounded-md');
+                    color = selectedColor ? (selectedColor.querySelector('span')?.textContent || '').trim() : '';
+                }
+                if (specSections[1]) {
+                    const selectedSize = specSections[1].querySelector('.flex-1 .border-2.border-primary.rounded-md');
+                    size = selectedSize ? (selectedSize.textContent || '').trim() : '';
+                }
+                return { color, size };
+            }
+
+            // 添加到购物车
+            const addToCartBtn = document.getElementById('addToCartBtn');
+            if (addToCartBtn) {
+                addToCartBtn.addEventListener('click', function() {
+                    const { color, size } = getSelectedSpecs();
+                    const cartItem = {
+                        id: (product.image || '') + '|' + product.title,
+                        image: product.image,
+                        title: product.title,
+                        price: product.price,
+                        quantity: parseInt(document.querySelector('.flex.items-center.border input').value) || 1,
+                        color,
+                        size
+                    };
+
+                    let cart = [];
+                    try { cart = JSON.parse(localStorage.getItem(userKey('shoppingCart')) || '[]'); } catch (_) { cart = []; }
+
+                    const existingIndex = cart.findIndex(item => item.id === cartItem.id && item.color === cartItem.color && item.size === cartItem.size);
+                    if (existingIndex > -1) {
+                        cart[existingIndex].quantity += cartItem.quantity;
+                    } else {
+                        cart.push(cartItem);
+                    }
+                    try { localStorage.setItem(userKey('shoppingCart'), JSON.stringify(cart)); } catch (_) {}
+                    showToast('已加入购物车');
+                });
+            }
+
+            // 立即购买 -> 生成订单（未收货）并跳转我的淘宝
+            const buyNowBtn = document.getElementById('buyNowBtn');
+            if (buyNowBtn) {
+                buyNowBtn.addEventListener('click', function(){
+                    const uid = getCurrentUserId();
+                    if (!uid) {
+                        if (confirm('请先登录后再购买，是否前往登录？')) {
+                            window.location.href = 'login.html';
+                        }
+                        return;
+                    }
+                    const { color, size } = getSelectedSpecs();
+                    const quantity = parseInt(document.querySelector('.flex.items-center.border input').value) || 1;
+                    const order = {
+                        orderId: 'ORD' + Date.now(),
+                        createdAt: Date.now(),
+                        status: '未收货',
+                        items: [{
+                            id: (product.image || '') + '|' + product.title,
+                            image: product.image,
+                            title: product.title,
+                            price: product.price,
+                            quantity,
+                            color,
+                            size
+                        }]
+                    };
+                    let orders = [];
+                    try { orders = JSON.parse(localStorage.getItem(userKey('orders')) || '[]'); } catch(_) { orders = []; }
+                    orders.unshift(order);
+                    try { localStorage.setItem(userKey('orders'), JSON.stringify(orders)); } catch(_) {}
+                    showToast('下单成功，状态为未收货');
+                });
+            }
+            
+            // 浏览记录：进入页面即记录
+            function addToBrowseHistory() {
+                const historyItem = {
+                    id: (product.image || '') + '|' + product.title,
+                    image: product.image,
+                    title: product.title,
+                    price: product.price,
+                    browseTime: Date.now()
+                };
+                let history = [];
+                try { history = JSON.parse(localStorage.getItem(userKey('browseHistory')) || '[]'); } catch (_) { history = []; }
+                history = history.filter(it => it.id !== historyItem.id);
+                history.unshift(historyItem);
+                if (history.length > 10) history = history.slice(0, 10);
+                try { localStorage.setItem(userKey('browseHistory'), JSON.stringify(history)); } catch (_) {}
+            }
+            addToBrowseHistory();
+            
+            // 图片切换功能 - 包括缩略图点击和左右箭头切换
+            const thumbnails = document.querySelectorAll('[id^="thumbnail"]');
+            const productImage = document.getElementById('productImage');
+            const prevImageBtn = document.getElementById('prevImageBtn');
+            const nextImageBtn = document.getElementById('nextImageBtn');
+            
+            // 获取所有图片源
+            const imageSources = Array.from(thumbnails).map(thumb => thumb.src);
+            
+            // 切换图片函数
+            function switchImage(index) {
+                // 更新主图
+                productImage.src = imageSources[index];
+                
+                // 更新缩略图选中状态
+                thumbnails.forEach((thumb, i) => {
+                    if (i === index) {
+                        thumb.parentElement.classList.add('border-primary');
+                        thumb.parentElement.classList.remove('border-transparent', 'hover:border-primary/50');
+                    } else {
+                        thumb.parentElement.classList.remove('border-primary');
+                        thumb.parentElement.classList.add('border-transparent', 'hover:border-primary/50');
+                    }
+                });
+            }
+            
+            // 缩略图点击事件
+            thumbnails.forEach((thumb, index) => {
+                thumb.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    switchImage(index);
+                });
+            });
+            
+            // 左移按钮事件
+            prevImageBtn.addEventListener('click', () => {
+                // 找到当前选中的图片索引
+                let currentIndex = imageSources.findIndex(src => src === productImage.src);
+                // 计算上一张图片索引，循环切换
+                let prevIndex = (currentIndex - 1 + imageSources.length) % imageSources.length;
+                switchImage(prevIndex);
+            });
+            
+            // 右移按钮事件
+            nextImageBtn.addEventListener('click', () => {
+                // 找到当前选中的图片索引
+                let currentIndex = imageSources.findIndex(src => src === productImage.src);
+                // 计算下一张图片索引，循环切换
+                let nextIndex = (currentIndex + 1) % imageSources.length;
+                switchImage(nextIndex);
+            });
+            
+            // 标签页切换功能
+            const tabItems = document.querySelectorAll('.tab-item');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    // 移除所有标签的激活状态
+                    tabItems.forEach(tab => {
+                        tab.classList.remove('text-primary', 'border-primary');
+                        tab.classList.add('text-gray-500');
+                    });
+                    
+                    // 隐藏所有内容
+                    tabContents.forEach(content => {
+                        content.classList.add('hidden');
+                    });
+                    
+                    // 激活当前标签
+                    item.classList.add('text-primary', 'border-primary');
+                    item.classList.remove('text-gray-500');
+                    
+                    // 显示对应内容
+                    const tabId = item.getAttribute('data-tab');
+                    document.getElementById(`${tabId}-content`).classList.remove('hidden');
+                });
+            });
+            
+            // 分享功能实现
+            const shareBtn = document.getElementById('shareBtn');
+            const sharePopup = document.getElementById('sharePopup');
+            const shareContent = document.getElementById('shareContent');
+            const cancelShare = document.getElementById('cancelShare');
+            const wechatShare = document.getElementById('wechatShare');
+            const qqShare = document.getElementById('qqShare');
+            const wechatMomentsShare = document.getElementById('wechatMomentsShare');
+            const copyLinkShare = document.getElementById('copyLinkShare');
+            
+            // 打开分享弹窗
+            function openSharePopup() {
+                sharePopup.classList.remove('hidden');
+                // 触发动画
+                setTimeout(() => {
+                    shareContent.classList.remove('translate-y-full');
+                }, 10);
+                // 阻止页面滚动
+                document.body.style.overflow = 'hidden';
+            }
+            
+            // 关闭分享弹窗
+            function closeSharePopup() {
+                shareContent.classList.add('translate-y-full');
+                // 等待动画完成后隐藏
+                setTimeout(() => {
+                    sharePopup.classList.add('hidden');
+                    // 恢复页面滚动
+                    document.body.style.overflow = '';
+                }, 300);
+            }
+            
+            // 点击分享按钮打开弹窗
+            shareBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                openSharePopup();
+            });
+            
+            // 点击取消按钮关闭弹窗
+            cancelShare.addEventListener('click', closeSharePopup);
+            
+            // 点击弹窗背景关闭弹窗
+            sharePopup.addEventListener('click', (e) => {
+                if (e.target === sharePopup) {
+                    closeSharePopup();
+                }
+            });
+            
+            // 微信分享
+            wechatShare.addEventListener('click', () => {
+                showToast('已打开微信分享');
+                closeSharePopup();
+                // 实际项目中，这里会调用微信SDK的分享接口
+            });
+            
+            // QQ分享
+            qqShare.addEventListener('click', () => {
+                showToast('已打开QQ分享');
+                closeSharePopup();
+                // 实际项目中，这里会调用QQ SDK的分享接口
+            });
+            
+            // 朋友圈分享
+            wechatMomentsShare.addEventListener('click', () => {
+                showToast('已打开朋友圈分享');
+                closeSharePopup();
+                // 实际项目中，这里会调用微信SDK的朋友圈分享接口
+            });
+            
+            // 复制链接
+            copyLinkShare.addEventListener('click', () => {
+                // 模拟复制当前页面链接
+                navigator.clipboard.writeText(window.location.href)
+                    .then(() => {
+                        showToast('链接已复制');
+                    })
+                    .catch(() => {
+                        showToast('复制失败，请手动复制');
+                    });
+                closeSharePopup();
+            });
+
+            // ================= 评论与点赞系统 =================
+            function initLikeFunctionality() {
+                document.querySelectorAll('.fa-thumbs-o-up, .fa-thumbs-up').forEach(icon => {
+                    const btn = icon.parentElement;
+                    if (!btn.__likeBound) {
+                        btn.__likeBound = true;
+                        btn.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            const likeIcon = this.querySelector('.fa-thumbs-o-up, .fa-thumbs-up');
+                            const likeCountEl = this.childNodes[2];
+                            let count = parseInt((likeCountEl.textContent || '').trim().match(/\d+/)[0] || '0');
+                            if (likeIcon.classList.contains('fa-thumbs-o-up')) {
+                                likeIcon.classList.remove('fa-thumbs-o-up');
+                                likeIcon.classList.add('fa-thumbs-up', 'text-primary');
+                                count++;
+                                showToast('点赞成功');
+                            } else {
+                                likeIcon.classList.remove('fa-thumbs-up', 'text-primary');
+                                likeIcon.classList.add('fa-thumbs-o-up');
+                                count = Math.max(0, count - 1);
+                                showToast('取消点赞');
+                            }
+                            likeCountEl.textContent = ` 有用 (${count})`;
+                            const commentIdSource = this.closest('.border-b, div:not(.border-b)');
+                            const titleEl = commentIdSource && commentIdSource.querySelector('.font-medium');
+                            const commentId = titleEl ? titleEl.textContent : '';
+                            saveLikeStatus(commentId, likeIcon.classList.contains('fa-thumbs-up'));
+                        });
+                    }
+                });
+            }
+
+            function saveLikeStatus(commentId, isLiked) {
+                try {
+                    let likes = JSON.parse(localStorage.getItem(userKey('commentLikes')) || '{}');
+                    if (commentId) {
+                        likes[commentId] = isLiked;
+                        localStorage.setItem(userKey('commentLikes'), JSON.stringify(likes));
+                    }
+                } catch (e) { /* noop */ }
+            }
+
+            function loadLikeStatus() {
+                try {
+                    let likes = JSON.parse(localStorage.getItem(userKey('commentLikes')) || '{}');
+                    Object.keys(likes).forEach(commentId => {
+                        const commentEl = Array.from(document.querySelectorAll('.font-medium')).find(el => el.textContent === commentId)?.closest('.border-b, div:not(.border-b)');
+                        if (commentEl && likes[commentId]) {
+                            const likeIcon = commentEl.querySelector('.fa-thumbs-o-up, .fa-thumbs-up');
+                            if (likeIcon) {
+                                likeIcon.classList.remove('fa-thumbs-o-up');
+                                likeIcon.classList.add('fa-thumbs-up', 'text-primary');
+                                const likeCountEl = likeIcon.parentElement.childNodes[2];
+                                let count = parseInt((likeCountEl.textContent || '').trim().match(/\d+/)[0] || '0');
+                                likeCountEl.textContent = ` 有用 (${count + 1})`;
+                            }
+                        }
+                    });
+                } catch (e) { /* noop */ }
+            }
+
+            function initCommentSubmission() {
+                const submitBtn = document.getElementById('submitComment');
+                const commentInput = document.getElementById('commentInput');
+                if (!submitBtn || !commentInput) return;
+                submitBtn.addEventListener('click', function() {
+                    const commentText = (commentInput.value || '').trim();
+                    if (!commentText) { showToast('请输入评论内容'); return; }
+                    const commentsContainer = document.querySelector('#reviews-content .space-y-6');
+                    if (!commentsContainer) return;
+                    const newCommentId = Date.now();
+                    const newComment = createCommentElement(commentText);
+                    commentsContainer.insertBefore(newComment, commentsContainer.firstChild);
+                    newComment.setAttribute('data-comment-id', String(newCommentId));
+                    commentInput.value = '';
+                    saveComment(commentText, newCommentId);
+                    updateCommentCount();
+                    initLikeFunctionality();
+                    initReplyButtons();
+                    showToast('评论发表成功');
+                });
+            }
+
+            function createCommentElement(content) {
+                const div = document.createElement('div');
+                div.className = 'border-b border-gray-100 pb-6';
+                const date = new Date();
+                const formattedDate = `${date.getFullYear()}-${(date.getMonth()+1).toString().padStart(2,'0')}-${date.getDate().toString().padStart(2,'0')}`;
+                const colorEl = document.querySelector('.border-2.border-primary.rounded-md p-1 span') || document.querySelector('.border-2.border-primary.rounded-md span');
+                const sizeEl = document.querySelector('.border-2.border-primary.rounded-md.px-3.py-2') || document.querySelector('.border-2.border-primary.rounded-md');
+                const colorText = colorEl ? (colorEl.textContent || '').trim() : '';
+                const sizeText = sizeEl ? (sizeEl.textContent || '').trim() : '';
+                div.innerHTML = `
+                    <div class="flex">
+                        <img src="R.png" alt="用户头像" class="w-10 h-10 rounded-full object-cover">
+                        <div class="ml-3 flex-1">
+                            <div class="flex justify-between">
+                                <span class="font-medium text-gray-800">我</span>
+                                <span class="text-sm text-gray-500">${formattedDate}</span>
+                            </div>
+                            <div class="flex mt-1">
+                                <i class="fa fa-star rating-star"></i>
+                                <i class="fa fa-star rating-star"></i>
+                                <i class="fa fa-star rating-star"></i>
+                                <i class="fa fa-star rating-star"></i>
+                                <i class="fa fa-star rating-star"></i>
+                            </div>
+                            <p class="mt-2 text-gray-800">${content}</p>
+                            <div class="mt-3 flex items-center text-sm text-gray-500">
+                                <span>颜色：${colorText}</span>
+                                <span class="mx-2">|</span>
+                                <span>尺码：${sizeText}</span>
+                            </div>
+                            <div class="mt-3 flex items-center text-sm text-gray-500 gap-4">
+                                <button class="flex items-center hover:text-primary transition-colors"><i class="fa fa-thumbs-o-up mr-1"></i> 有用 (0)</button>
+                                <button class="text-blue-600 hover:underline reply-btn">回复</button>
+                            </div>
+                            <div class="mt-3 pl-10 space-y-3 replies-container"></div>
+                        </div>
+                    </div>
+                `;
+                return div;
+            }
+
+            function saveComment(content, explicitId) {
+                try {
+                    let comments = JSON.parse(localStorage.getItem(userKey('userComments')) || '[]');
+                    const date = new Date();
+                    const colorEl = document.querySelector('.border-2.border-primary.rounded-md p-1 span') || document.querySelector('.border-2.border-primary.rounded-md span');
+                    const sizeEl = document.querySelector('.border-2.border-primary.rounded-md.px-3.py-2') || document.querySelector('.border-2.border-primary.rounded-md');
+                    const colorText = colorEl ? (colorEl.textContent || '').trim() : '';
+                    const sizeText = sizeEl ? (sizeEl.textContent || '').trim() : '';
+                    comments.push({ id: explicitId || Date.now(), content, date: date.toISOString(), productId: id, color: colorText, size: sizeText });
+                    localStorage.setItem(userKey('userComments'), JSON.stringify(comments));
+                } catch (e) { /* noop */ }
+            }
+
+            function loadUserComments() {
+                try {
+                    let comments = JSON.parse(localStorage.getItem(userKey('userComments')) || '[]');
+                    const productComments = comments.filter(c => c.productId === id);
+                    const container = document.querySelector('#reviews-content .space-y-6');
+                    productComments.forEach(comment => {
+                        const date = new Date(comment.date);
+                        const formattedDate = `${date.getFullYear()}-${(date.getMonth()+1).toString().padStart(2,'0')}-${date.getDate().toString().padStart(2,'0')}`;
+                        const div = document.createElement('div');
+                        div.className = 'border-b border-gray-100 pb-6';
+                        div.setAttribute('data-comment-id', String(comment.id));
+                        div.innerHTML = `
+                            <div class="flex">
+                                <img src="R.png" alt="用户头像" class="w-10 h-10 rounded-full object-cover">
+                                <div class="ml-3 flex-1">
+                                    <div class="flex justify-between">
+                                        <span class="font-medium text-gray-800">我</span>
+                                        <span class="text-sm text-gray-500">${formattedDate}</span>
+                                    </div>
+                                    <div class="flex mt-1">
+                                        <i class="fa fa-star rating-star"></i>
+                                        <i class="fa fa-star rating-star"></i>
+                                        <i class="fa fa-star rating-star"></i>
+                                        <i class="fa fa-star rating-star"></i>
+                                        <i class="fa fa-star rating-star"></i>
+                                    </div>
+                                    <p class="mt-2 text-gray-800">${comment.content}</p>
+                                    <div class="mt-3 flex items-center text-sm text-gray-500">
+                                        <span>颜色：${comment.color || ''}</span>
+                                        <span class="mx-2">|</span>
+                                        <span>尺码：${comment.size || ''}</span>
+                                    </div>
+                                    <div class="mt-3 flex items-center text-sm text-gray-500 gap-4">
+                                        <button class="flex items-center hover:text-primary transition-colors"><i class="fa fa-thumbs-o-up mr-1"></i> 有用 (0)</button>
+                                        <button class="text-blue-600 hover:underline reply-btn">回复</button>
+                                    </div>
+                                    <div class="mt-3 pl-10 space-y-3 replies-container"></div>
+                                </div>
+                            </div>
+                        `;
+                        container.insertBefore(div, container.firstChild);
+                        renderRepliesFor(div, String(comment.id));
+                    });
+                } catch (e) { /* noop */ }
+            }
+
+            function updateCommentCount() {
+                try {
+                    let comments = JSON.parse(localStorage.getItem(userKey('userComments')) || '[]');
+                    const productComments = comments.filter(c => c.productId === id);
+                    const totalComments = 5000 + productComments.length;
+                    const tabEl = document.querySelector('[data-tab="reviews"]');
+                    if (tabEl) tabEl.textContent = `买家评价 (${totalComments}+)`;
+                    const statEl = document.getElementById('reviewsStatsCount');
+                    if (statEl) statEl.textContent = `基于${totalComments}+评价`;
+                } catch (e) { /* noop */ }
+            }
+
+            function initCommentSystem() {
+                loadUserComments();
+                initLikeFunctionality();
+                loadLikeStatus();
+                initCommentSubmission();
+                updateCommentCount();
+                enhanceStaticCommentsForReply();
+                initReplyButtons();
+            }
+
+            // ====== 回复功能 ======
+            function enhanceStaticCommentsForReply() {
+                const items = document.querySelectorAll('#reviews-content .space-y-6 > div');
+                let idx = 0;
+                items.forEach(el => {
+                    if (!el.getAttribute('data-comment-id')) {
+                        el.setAttribute('data-comment-id', 'static-' + (idx++));
+                    }
+                    const actionRow = el.querySelector('.mt-3.flex.items-center.text-sm.text-gray-500');
+                    if (actionRow && !actionRow.querySelector('.reply-btn')) {
+                        actionRow.classList.add('gap-4');
+                        const btn = document.createElement('button');
+                        btn.className = 'text-blue-600 hover:underline reply-btn';
+                        btn.textContent = '回复';
+                        actionRow.appendChild(btn);
+                    }
+                    if (!el.querySelector('.replies-container')) {
+                        const replies = document.createElement('div');
+                        replies.className = 'mt-3 pl-10 space-y-3 replies-container';
+                        el.querySelector('.ml-3.flex-1')?.appendChild(replies);
+                    }
+                    renderRepliesFor(el, el.getAttribute('data-comment-id'));
+                });
+            }
+
+            function initReplyButtons() {
+                document.querySelectorAll('.reply-btn').forEach(btn => {
+                    if (btn.__replyBound) return;
+                    btn.__replyBound = true;
+                    btn.addEventListener('click', function(){
+                        const commentEl = this.closest('[data-comment-id]');
+                        if (!commentEl) return;
+                        const commentId = commentEl.getAttribute('data-comment-id');
+                        toggleReplyBox(commentEl, commentId);
+                    });
+                });
+            }
+
+            function toggleReplyBox(commentEl, commentId) {
+                let box = commentEl.querySelector('.reply-box');
+                if (box) { box.remove(); return; }
+                box = document.createElement('div');
+                box.className = 'reply-box mt-2 pl-10';
+                box.innerHTML = `
+                    <div class="flex items-start gap-2">
+                        <img src="R.png" class="w-8 h-8 rounded-full object-cover" alt="头像">
+                        <div class="flex-1">
+                            <textarea class="w-full border border-gray-300 rounded p-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" rows="2" placeholder="回复内容..."></textarea>
+                            <div class="mt-2 text-right">
+                                <button class="px-3 py-1 text-sm border border-gray-300 rounded mr-2 cancel-reply">取消</button>
+                                <button class="px-3 py-1 text-sm bg-primary text-white rounded submit-reply">回复</button>
+                            </div>
+                        </div>
+                    </div>`;
+                const repliesContainer = commentEl.querySelector('.replies-container') || commentEl.appendChild(document.createElement('div'));
+                repliesContainer.parentElement.insertBefore(box, repliesContainer);
+                box.querySelector('.cancel-reply').addEventListener('click', ()=> box.remove());
+                box.querySelector('.submit-reply').addEventListener('click', function(){
+                    const textarea = box.querySelector('textarea');
+                    const text = (textarea.value || '').trim();
+                    if (!text) { showToast('请输入回复内容'); return; }
+                    saveReply(commentId, text);
+                    renderRepliesFor(commentEl, commentId);
+                    box.remove();
+                    showToast('回复成功');
+                });
+            }
+
+            function saveReply(commentId, content) {
+                try {
+                    const store = JSON.parse(localStorage.getItem(userKey('commentReplies')) || '{}');
+                    const list = store[commentId] || [];
+                    list.unshift({ id: Date.now(), content, date: new Date().toISOString(), user: '我' });
+                    store[commentId] = list;
+                    localStorage.setItem(userKey('commentReplies'), JSON.stringify(store));
+                } catch (e) { /* noop */ }
+            }
+
+            function renderRepliesFor(commentEl, commentId) {
+                try {
+                    const store = JSON.parse(localStorage.getItem(userKey('commentReplies')) || '{}');
+                    const list = store[commentId] || [];
+                    const container = commentEl.querySelector('.replies-container');
+                    if (!container) return;
+                    container.innerHTML = '';
+                    list.forEach(r => {
+                        const date = new Date(r.date);
+                        const formatted = `${date.getFullYear()}-${(date.getMonth()+1).toString().padStart(2,'0')}-${date.getDate().toString().padStart(2,'0')}`;
+                        const row = document.createElement('div');
+                        row.className = 'flex';
+                        row.innerHTML = `
+                            <img src="R.png" class="w-8 h-8 rounded-full object-cover mt-1" alt="头像">
+                            <div class="ml-3 flex-1">
+                                <div class="flex justify-between">
+                                    <span class="font-medium text-gray-800 text-sm">${r.user}</span>
+                                    <span class="text-xs text-gray-500">${formatted}</span>
+                                </div>
+                                <p class="mt-1 text-gray-700 text-sm">${r.content}</p>
+                            </div>`;
+                        container.appendChild(row);
+                    });
+                } catch (e) { /* noop */ }
+            }
+
+            // 初始化评论系统
+            initCommentSystem();
+        })();
+    </script>
+</body>
+</html>
